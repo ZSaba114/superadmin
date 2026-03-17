@@ -1,0 +1,316 @@
+import { useState, useEffect, useRef } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/auth/AuthContext";
+import { Eye, EyeOff } from "lucide-react";
+import ReCAPTCHA from "react-google-recaptcha";
+
+export default function SignIn() {
+  const [formData, setFormData] = useState({
+    email: "",
+    password: "",
+    rememberMe: false,
+  });
+  const [errors, setErrors] = useState({
+    email: "",
+    password: "",
+  });
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
+  const recaptchaSiteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY || "";
+
+  const navigate = useNavigate();
+  const { login, isLoading, isAuthenticated, user } = useAuth();
+  const emailInputRef = useRef<HTMLInputElement>(null);
+  const passwordInputRef = useRef<HTMLInputElement>(null);
+  const submitButtonRef = useRef<HTMLButtonElement>(null);
+
+  // Redirect if already authenticated on mount or when auth state changes
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      // Check if user is guest - block access
+      if (user.role === "guest") {
+        setError(
+          "User doesn't exist. This account type cannot access the admin panel.",
+        );
+        return;
+      }
+
+      // Redirect based on role
+      if (user.role === "super_admin") {
+        navigate("/", { replace: true });
+      } else if (user.role === "hosting_admin") {
+        navigate("/profile", { replace: true }); // Limited access
+      } else if (
+        user.role === "hostel_staff" ||
+        user.role === "service_provider"
+      ) {
+        navigate("/profile", { replace: true }); // Limited access
+      }
+    }
+  }, [isAuthenticated, user, navigate]);
+
+  const validateForm = () => {
+    const newErrors = {
+      email: "",
+      password: "",
+    };
+    let isValid = true;
+    let firstInvalidField: HTMLInputElement | null = null;
+
+    // Email validation
+    if (!formData.email.trim()) {
+      newErrors.email = "Email is required";
+      isValid = false;
+      firstInvalidField = emailInputRef.current;
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      newErrors.email = "Please enter a valid email address";
+      isValid = false;
+      firstInvalidField = emailInputRef.current;
+    }
+
+    // Password validation
+    if (!formData.password) {
+      newErrors.password = "Password is required";
+      isValid = false;
+      firstInvalidField = firstInvalidField || passwordInputRef.current;
+    } else if (formData.password.length < 8) {
+      newErrors.password = "Password must be at least 8 characters long";
+      isValid = false;
+      firstInvalidField = firstInvalidField || passwordInputRef.current;
+    }
+
+    setErrors(newErrors);
+
+    // Focus first invalid field for accessibility
+    if (firstInvalidField) {
+      firstInvalidField.focus();
+    }
+
+    return isValid;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+
+    console.log(
+      "🚀 FRONTEND: Form submitted - rememberMe value:",
+      formData.rememberMe,
+    );
+
+    if (!validateForm()) {
+      return;
+    }
+
+    try {
+      await login(formData.email, formData.password, formData.rememberMe);
+      console.log(
+        "✅ FRONTEND: Login completed successfully - rememberMe was:",
+        formData.rememberMe,
+      );
+
+      // Login successful - useEffect will handle redirect based on role
+      // No need to manually navigate here
+    } catch (err: any) {
+      console.log(
+        "❌ FRONTEND: Login failed - rememberMe was:",
+        formData.rememberMe,
+      );
+      setError(
+        err.response?.data?.message || "Login failed. Please try again.",
+      );
+      // Focus submit button for screen readers to announce the error
+      submitButtonRef.current?.focus();
+    }
+  };
+
+  return (
+    <div className="min-h-screen w-full flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-md w-full space-y-8">
+        <Card className="shadow-lg border border-gray-200">
+          <CardHeader className="text-center space-y-2">
+            <CardTitle className="text-3xl font-bold text-gray-900">
+              Sign In
+            </CardTitle>
+            <p className="text-sm text-gray-600">
+              Welcome back! Please sign in to your account
+            </p>
+          </CardHeader>
+
+          <CardContent className="space-y-6">
+            {/* Error Display */}
+            {error && (
+              <div
+                className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg"
+                role="alert"
+                aria-live="polite"
+              >
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+              <div className="space-y-2">
+                <Label
+                  htmlFor="email"
+                  className="text-sm font-normal text-gray-700"
+                >
+                  Email <span aria-hidden="true">*</span>
+                </Label>
+                <Input
+                  ref={emailInputRef}
+                  id="email"
+                  name="email"
+                  type="text"
+                  value={formData.email}
+                  onChange={(e) => {
+                    setFormData({ ...formData, email: e.target.value });
+                    if (errors.email) {
+                      setErrors({ ...errors, email: "" });
+                    }
+                  }}
+                  className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 ${
+                    errors.email
+                      ? "border-red-500 focus:ring-red-500 focus:border-red-500"
+                      : "border-gray-300"
+                  }`}
+                  placeholder="your@email.com"
+                  aria-required="true"
+                  aria-describedby={errors.email ? "email-error" : undefined}
+                  aria-invalid={errors.email ? "true" : "false"}
+                  autoComplete="email"
+                />
+                {errors.email && (
+                  <p
+                    id="email-error"
+                    className="mt-1 text-sm text-red-600"
+                    role="alert"
+                  >
+                    {errors.email}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label
+                  htmlFor="password"
+                  className="text-sm font-normal text-gray-700"
+                >
+                  Password <span aria-hidden="true">*</span>
+                </Label>
+                <div className="relative">
+                  <Input
+                    ref={passwordInputRef}
+                    id="password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    value={formData.password}
+                    onChange={(e) => {
+                      setFormData({ ...formData, password: e.target.value });
+                      if (errors.password) {
+                        setErrors({ ...errors, password: "" });
+                      }
+                    }}
+                    className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 pr-12 ${
+                      errors.password
+                        ? "border-red-500 focus:ring-red-500 focus:border-red-500"
+                        : "border-gray-300"
+                    }`}
+                    placeholder="•••••••"
+                    aria-required="true"
+                    aria-describedby={
+                      errors.password ? "password-error" : "password-toggle"
+                    }
+                    aria-invalid={errors.password ? "true" : "false"}
+                    autoComplete="current-password"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-2 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0 hover:bg-gray-100"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
+                    aria-pressed={showPassword}
+                    id="password-toggle"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4 text-gray-500" />
+                    ) : (
+                      <Eye className="h-4 w-4 text-gray-500" />
+                    )}
+                  </Button>
+                </div>
+                {errors.password && (
+                  <p
+                    id="password-error"
+                    className="mt-1 text-sm text-red-600"
+                    role="alert"
+                  >
+                    {errors.password}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="remember-me"
+                    checked={formData.rememberMe}
+                    onCheckedChange={(checked) => {
+                      console.log(
+                        "📝 FRONTEND: Remember me checkbox changed - new value:",
+                        checked,
+                      );
+                      setFormData({
+                        ...formData,
+                        rememberMe: checked as boolean,
+                      });
+                    }}
+                  />
+                  <Label
+                    htmlFor="remember-me"
+                    className="text-sm text-gray-700 cursor-pointer"
+                  >
+                    Remember me
+                  </Label>
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => navigate("/auth/forgot-password")}
+                  aria-label="Forgot password? Go to password reset page"
+                >
+                  Forgot password?
+                </Button>
+              </div>
+              <ReCAPTCHA
+                sitekey={recaptchaSiteKey}
+                onChange={(value) => setRecaptchaToken(value)}
+              />
+              <Button
+                ref={submitButtonRef}
+                type="submit"
+                className="w-full"
+                disabled={isLoading}
+                /*disabled={isLoading || !recaptchaToken}*/
+                aria-describedby={error ? "form-error" : undefined}
+              >
+                {isLoading ? "Signing in..." : "Sign In"}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
