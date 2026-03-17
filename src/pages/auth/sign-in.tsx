@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/auth/AuthContext";
 import { Eye, EyeOff } from "lucide-react";
 import ReCAPTCHA from "react-google-recaptcha";
@@ -21,10 +21,12 @@ export default function SignIn() {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
   const recaptchaSiteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY || "";
 
   const navigate = useNavigate();
+  const location = useLocation();
   const { login, isLoading, isAuthenticated, user } = useAuth();
   const emailInputRef = useRef<HTMLInputElement>(null);
   const passwordInputRef = useRef<HTMLInputElement>(null);
@@ -54,6 +56,18 @@ export default function SignIn() {
       }
     }
   }, [isAuthenticated, user, navigate]);
+
+  // Check for success message from email verification
+  useEffect(() => {
+    if (location.state?.message) {
+      setSuccess(location.state.message);
+      // Clear the message after 5 seconds
+      const timer = setTimeout(() => {
+        setSuccess("");
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [location.state]);
 
   const validateForm = () => {
     const newErrors = {
@@ -122,9 +136,21 @@ export default function SignIn() {
         "❌ FRONTEND: Login failed - rememberMe was:",
         formData.rememberMe,
       );
-      setError(
-        err.response?.data?.message || "Login failed. Please try again.",
-      );
+
+      const errorMessage =
+        err.response?.data?.message || "Login failed. Please try again.";
+
+      // Check if the error is due to unverified email
+      if (errorMessage === "Email not verified, please check your email") {
+        // Store email for verification page and redirect
+        localStorage.setItem("pendingVerificationEmail", formData.email);
+        navigate("/auth/email-verification", {
+          state: { email: formData.email },
+        });
+        return;
+      }
+
+      setError(errorMessage);
       // Focus submit button for screen readers to announce the error
       submitButtonRef.current?.focus();
     }
@@ -144,12 +170,24 @@ export default function SignIn() {
           </CardHeader>
 
           <CardContent className="space-y-6">
+            {/* Success Display */}
+            {success && (
+              <div
+                className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg"
+                role="status"
+                aria-live="polite"
+              >
+                {success}
+              </div>
+            )}
+
             {/* Error Display */}
             {error && (
               <div
                 className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg"
                 role="alert"
                 aria-live="polite"
+                id="form-error"
               >
                 {error}
               </div>

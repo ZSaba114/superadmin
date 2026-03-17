@@ -10,15 +10,13 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { Card } from "@/components/ui/card";
 
-import { Button } from "@/components/ui/button";
-
 import { Sidebar } from "@/components/layout/sidebar";
 
 import { Footer } from "@/components/layout/footer";
 
-import { ThemeConfigurator } from "@/components/theme-configurator";
+import { TopBar } from "@/components/layout/TopBar";
 
-import { Menu } from "lucide-react";
+import { ThemeConfigurator } from "@/components/theme-configurator";
 
 import { useState } from "react";
 
@@ -32,13 +30,13 @@ import Notifications from "@/pages/notifications";
 
 import Subscriptions from "@/pages/subscriptions";
 
-import Documentation from "@/pages/documentation";
-
 import SignIn from "@/pages/auth/sign-in";
 
 import ForgotPassword from "@/pages/auth/forgot-password";
 
 import ResetPassword from "@/pages/auth/reset-password";
+
+import EmailVerification from "@/pages/auth/email-verification";
 
 import NotFound from "@/pages/not-found";
 
@@ -94,21 +92,11 @@ function Layout({
         <Sidebar onClose={() => setSidebarOpen(false)} />
       </div>
 
-      <main className="flex-1 overflow-y-auto p-3 lg:p-6 relative z-10 flex flex-col">
-        {/* Mobile header with burger menu */}
+      <main className="flex-1 overflow-y-auto relative z-10 flex flex-col">
+        {/* TopBar with mobile burger menu */}
+        <TopBar onMenuClick={() => setSidebarOpen(true)} />
 
-        <div className="lg:hidden mb-4">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setSidebarOpen(true)}
-            className="p-2 text-stone-600 hover:text-stone-900 hover:bg-stone-100"
-          >
-            <Menu className="h-6 w-6" />
-          </Button>
-        </div>
-
-        <Card className="flex-1 border border-stone-200 bg-white relative z-20">
+        <Card className="flex-1 border border-stone-200 bg-white relative z-20 m-3 lg:m-6 mt-0">
           {title && (
             <div className="pt-6 px-3 lg:px-6 pb-4">
               <h1 className="text-xl font-semibold text-stone-900 mb-1">
@@ -181,18 +169,6 @@ function Router() {
                 </Layout>
               }
             />
-
-            <Route
-              path="/documentation"
-              element={
-                <Layout
-                  title="Documentation"
-                  description="Installation guide, component examples, and project information"
-                >
-                  <Documentation />
-                </Layout>
-              }
-            />
           </Route>
 
           {/* Hosting Admin & Super Admin Routes */}
@@ -253,6 +229,11 @@ function Router() {
         <Route path="/auth/forgot-password" element={<ForgotPassword />} />
 
         <Route path="/auth/reset-password/:token" element={<ResetPassword />} />
+
+        <Route
+          path="/auth/email-verification"
+          element={<EmailVerification />}
+        />
 
         {/* 403 Unauthorized Page */}
 

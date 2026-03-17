@@ -1,11 +1,17 @@
 import apiClient from "./apiClient";
 
-export const signup = async (email: string, password: string, name: string) => {
+export const signup = async (
+  email: string,
+  password: string,
+  firstName: string,
+  lastName: string,
+) => {
   try {
     const response = await apiClient.post("/api/auth/signup", {
       email,
       password,
-      name,
+      firstName,
+      lastName,
     });
     return response.data;
   } catch (err: any) {
@@ -55,9 +61,12 @@ export const logout = async () => {
   }
 };
 
-export const verifyEmail = async (code: string) => {
+export const verifyEmail = async (email: string, code: string) => {
   try {
-    const response = await apiClient.post("/api/auth/verify-email", { code });
+    const response = await apiClient.post("/api/auth/verify-email", {
+      email,
+      verificationCode: code,
+    });
     return response.data;
   } catch (err: any) {
     console.log("error", err.response?.data || err.message || err);
@@ -94,6 +103,18 @@ export const resetPassword = async (token: string, password: string) => {
   try {
     const response = await apiClient.post(`/api/auth/reset-password/${token}`, {
       password,
+    });
+    return response.data;
+  } catch (err: any) {
+    console.log("error", err.response?.data || err.message || err);
+    throw err;
+  }
+};
+
+export const resendVerificationEmail = async (email: string) => {
+  try {
+    const response = await apiClient.post("/api/auth/resend-verification", {
+      email,
     });
     return response.data;
   } catch (err: any) {

@@ -1,6 +1,6 @@
 // components/TopBar.tsx
 import { useState, useRef, useEffect } from "react";
-import { Bell, Search, Eye } from "lucide-react";
+import { Bell, Search, Eye, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
@@ -16,6 +16,7 @@ interface TopBarProps {
   userName?: string;
   userEmail?: string;
   onViewAsGuest?: () => void;
+  onMenuClick?: () => void;
 }
 
 export function TopBar({
@@ -23,6 +24,7 @@ export function TopBar({
   userName = "John Doe",
   userEmail = "john@example.com",
   onViewAsGuest,
+  onMenuClick,
 }: TopBarProps) {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
@@ -51,13 +53,24 @@ export function TopBar({
   }, []);
 
   return (
-    <header className="sticky top-2 z-50 w-full p-3 border-b bg-transparent backdrop-blur">
+    <header className="sticky top-0 z-50 w-full p-3 border-b backdrop-blur">
       <div className="container mx-auto flex items-center justify-between px-4 h-16 gap-4">
+        {/* Mobile Burger Menu Button */}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onMenuClick}
+          className="lg:hidden h-10 w-10 rounded-full text-stone-500 hover:text-stone-900 hover:bg-stone-100 active:scale-95 transition-all duration-150"
+        >
+          <Menu className="h-5 w-5" />
+          <span className="sr-only">Toggle menu</span>
+        </Button>
+
         {/* Search Bar — emphasized with shadow and width transition */}
         <div
           className={`relative transition-all duration-300 ease-in-out ${
             searchFocused ? "flex-[1.2]" : "flex-1"
-          } max-w-sm`}
+          } max-w-sm ${!onMenuClick ? "flex-1" : "hidden lg:flex"}`}
         >
           <Search
             className={`absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none transition-colors duration-200 ${
@@ -154,7 +167,7 @@ export function TopBar({
                 setShowNotifications(false);
               }}
             >
-              <Avatar className="w-9 h-9 border-2 border-stone-300 hover:border-stone-500 transition-colors duration-200">
+              <Avatar className="w-11 h-11 border-2 border-stone-300 hover:border-stone-500 transition-colors duration-200">
                 <AvatarImage src={"davy"} alt={"davy"} />
                 <AvatarFallback className="bg-stone-700 text-white text-xs font-semibold">
                   {"davy"

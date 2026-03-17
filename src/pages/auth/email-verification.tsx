@@ -1,0 +1,275 @@
+import { useState, useEffect, useRef } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
+import { verifyEmail, resendVerificationEmail } from "@/store/authRequests";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+
+export default function EmailVerification() {
+  const [code, setCode] = useState(["", "", "", "", "", ""]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [isResending, setIsResending] = useState(false);
+  const [email, setEmail] = useState("");
+  const [timeLeft, setTimeLeft] = useState(60); // Resend countdown
+  const navigate = useNavigate();
+  const location = useLocation();
+  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+
+  useEffect(() => {
+    // Get email from location state or localStorage
+    const stateEmail = location.state?.email;
+    const storedEmail = localStorage.getItem("pendingVerificationEmail");
+
+    if (stateEmail) {
+      setEmail(stateEmail);
+      localStorage.setItem("pendingVerificationEmail", stateEmail);
+    } else if (storedEmail) {
+      setEmail(storedEmail);
+    } else {
+      // No email found, redirect to sign in
+      navigate("/auth/sign-in");
+    }
+  }, [location.state, navigate]);
+
+  useEffect(() => {
+    // Countdown timer for resend button
+    if (timeLeft > 0) {
+      const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [timeLeft]);
+
+  const handleInputChange = (index: number, value: string) => {
+    // Only allow numbers
+    const numValue = value.replace(/[^0-9]/g, "");
+
+    if (numValue.length <= 1) {
+      const newCode = [...code];
+      newCode[index] = numValue;
+      setCode(newCode);
+
+      // Auto-focus next input
+      if (numValue && index < 5) {
+        inputRefs.current[index + 1]?.focus();
+      }
+    }
+
+    // Clear error when user starts typing
+    if (error) {
+      setError("");
+    }
+  };
+
+  const handleKeyDown = (index: number, e: React.KeyboardEvent) => {
+    // Handle backspace
+    if (e.key === "Backspace" && !code[index] && index > 0) {
+      inputRefs.current[index - 1]?.focus();
+    }
+
+    // Handle paste
+    if (e.key === "Enter") {
+      handleSubmit();
+    }
+  };
+
+  const handlePaste = (e: React.ClipboardEvent) => {
+    e.preventDefault();
+    const pastedData = e.clipboardData.getData("text").replace(/[^0-9]/g, "");
+
+    if (pastedData.length === 6) {
+      const newCode = pastedData.split("");
+      setCode(newCode);
+      inputRefs.current[5]?.focus();
+    }
+  };
+
+  const handleSubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+
+    const verificationCode = code.join("");
+
+    console.log("🔍 FRONTEND - Submitting verification:", {
+      email,
+      verificationCode,
+    });
+
+    if (verificationCode.length !== 6) {
+      setError("Please enter all 6 digits");
+      return;
+    }
+
+    setIsLoading(true);
+    setError("");
+
+    try {
+      await verifyEmail(email, verificationCode);
+      setSuccess("Email verified successfully! Redirecting to sign in...");
+
+      // Clear stored email
+      localStorage.removeItem("pendingVerificationEmail");
+
+      setTimeout(() => {
+        navigate("/auth/sign-in", {
+          state: { message: "Email verified! You can now sign in." },
+        });
+      }, 2000);
+    } catch (err: any) {
+      setError(
+        err.response?.data?.message ||
+          "Invalid verification code. Please try again.",
+      );
+      // Clear the code on error
+      setCode(["", "", "", "", "", ""]);
+      inputRefs.current[0]?.focus();
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    if (timeLeft > 0 || !email) return;
+
+    setIsResending(true);
+    setError("");
+
+    try {
+      await resendVerificationEmail(email);
+      setSuccess("Verification code sent successfully!");
+      setTimeLeft(60); // Reset countdown
+    } catch (err: any) {
+      setError(
+        err.response?.data?.message || "Failed to resend verification code.",
+      );
+    } finally {
+      setIsResending(false);
+    }
+  };
+
+  const maskEmail = (email: string) => {
+    const [username, domain] = email.split("@");
+    if (username.length <= 2) return email;
+
+    const maskedUsername =
+      username.substring(0, 2) + "*".repeat(username.length - 2);
+    return `${maskedUsername}@${domain}`;
+  };
+
+  if (!email) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <p className="text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen w-full flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-md w-full space-y-8">
+        <Card className="shadow-lg border border-gray-200">
+          <CardHeader className="text-center space-y-2">
+            <CardTitle className="text-3xl font-bold text-gray-900">
+              Email Verification
+            </CardTitle>
+            <p className="text-sm text-gray-600">
+              We have sent a code to your email {maskEmail(email)}
+            </p>
+          </CardHeader>
+
+          <CardContent className="space-y-6">
+            {/* Success Display */}
+            {success && (
+              <div
+                className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg"
+                role="status"
+                aria-live="polite"
+              >
+                {success}
+              </div>
+            )}
+
+            {/* Error Display */}
+            {error && (
+              <div
+                className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg"
+                role="alert"
+                aria-live="polite"
+                id="form-error"
+              >
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+              <div className="space-y-2">
+                <Label className="text-sm font-normal text-gray-700">
+                  Verification Code
+                </Label>
+                <div className="flex flex-row items-center justify-between gap-2 mx-auto w-full max-w-xs">
+                  {code.map((digit, index) => (
+                    <div key={index} className="w-16 h-16">
+                      <input
+                        ref={(el) => (inputRefs.current[index] = el)}
+                        className="w-full h-full flex flex-col items-center justify-center text-center px-2 outline-none rounded-xl border border-gray-200 text-lg bg-white focus:bg-gray-50 focus:ring-2 focus:ring-stone-700 focus:border-stone-700"
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]"
+                        maxLength={1}
+                        value={digit}
+                        onChange={(e) =>
+                          handleInputChange(index, e.target.value)
+                        }
+                        onKeyDown={(e) => handleKeyDown(index, e)}
+                        onPaste={index === 0 ? handlePaste : undefined}
+                        autoComplete="off"
+                        aria-label={`Verification code digit ${index + 1}`}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={isLoading || code.join("").length !== 6}
+              >
+                {isLoading ? "Verifying..." : "Verify Account"}
+              </Button>
+
+              <div className="text-center">
+                <p className="text-sm text-gray-600">
+                  Didn't receive code?{" "}
+                  <button
+                    type="button"
+                    onClick={handleResend}
+                    disabled={timeLeft > 0 || isResending}
+                    className="font-medium text-stone-600 hover:text-stone-700 disabled:text-gray-400 disabled:cursor-not-allowed transition-colors"
+                  >
+                    {isResending
+                      ? "Sending..."
+                      : timeLeft > 0
+                        ? `Resend (${timeLeft}s)`
+                        : "Resend"}
+                  </button>
+                </p>
+              </div>
+
+              <Button
+                type="button"
+                className="w-full"
+                variant="secondary"
+                onClick={() => navigate("/auth/sign-in")}
+              >
+                Back to Sign In
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

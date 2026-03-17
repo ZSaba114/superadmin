@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { Link, useNavigate } from "react-router-dom";
+import { signup } from "@/store/authRequests";
 
 export default function SignUp() {
   const navigate = useNavigate();
@@ -18,10 +19,31 @@ export default function SignUp() {
     agreeToTerms: false,
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Sign up submitted:", formData);
-    // Handle sign up logic here
+
+    if (formData.password !== formData.confirmPassword) {
+      console.error("Passwords do not match");
+      return;
+    }
+
+    if (!formData.agreeToTerms) {
+      console.error("Must agree to terms");
+      return;
+    }
+
+    try {
+      await signup(
+        formData.email,
+        formData.password,
+        formData.firstName,
+        formData.lastName,
+      );
+      console.log("Sign up successful");
+      navigate("/auth/sign-in");
+    } catch (error) {
+      console.error("Sign up failed:", error);
+    }
   };
 
   return (
