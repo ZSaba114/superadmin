@@ -167,14 +167,14 @@ export default function EmailVerification() {
   }
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen w-full flex items-center justify-center bg-background py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
-        <Card className="shadow-lg border border-gray-200">
+        <Card className="shadow-guestclic-lg border-border">
           <CardHeader className="text-center space-y-2">
-            <CardTitle className="text-3xl font-bold text-gray-900">
+            <CardTitle className="text-3xl font-bold font-display text-foreground">
               Email Verification
             </CardTitle>
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-muted-foreground font-body">
               We have sent a code to your email {maskEmail(email)}
             </p>
           </CardHeader>
@@ -183,7 +183,7 @@ export default function EmailVerification() {
             {/* Success Display */}
             {success && (
               <div
-                className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg"
+                className="bg-success-50 border border-success-200 text-success-700 px-4 py-3 rounded-lg"
                 role="status"
                 aria-live="polite"
               >
@@ -194,7 +194,7 @@ export default function EmailVerification() {
             {/* Error Display */}
             {error && (
               <div
-                className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg"
+                className="bg-error-50 border border-error-200 text-error-700 px-4 py-3 rounded-lg"
                 role="alert"
                 aria-live="polite"
                 id="form-error"
@@ -205,7 +205,7 @@ export default function EmailVerification() {
 
             <form onSubmit={handleSubmit} className="space-y-6" noValidate>
               <div className="space-y-2">
-                <Label className="text-sm font-normal text-gray-700">
+                <Label className="text-sm font-medium text-foreground font-body">
                   Verification Code
                 </Label>
                 <div className="flex flex-row items-center justify-between gap-2 mx-auto w-full max-w-xs">
@@ -213,7 +213,7 @@ export default function EmailVerification() {
                     <div key={index} className="w-16 h-16">
                       <input
                         ref={(el) => (inputRefs.current[index] = el)}
-                        className="w-full h-full flex flex-col items-center justify-center text-center px-2 outline-none rounded-xl border border-gray-200 text-lg bg-white focus:bg-gray-50 focus:ring-2 focus:ring-stone-700 focus:border-stone-700"
+                        className="w-full h-full flex flex-col items-center justify-center text-center px-2 outline-none rounded-xl border border-border text-lg bg-card focus:bg-muted focus:ring-2 focus:ring-primary-500 focus:border-primary-500 font-display"
                         type="text"
                         inputMode="numeric"
                         pattern="[0-9]"
@@ -234,20 +234,20 @@ export default function EmailVerification() {
 
               <Button
                 type="submit"
-                className="w-full"
+                className="w-full btn-primary font-body"
                 disabled={isLoading || code.join("").length !== 6}
               >
                 {isLoading ? "Verifying..." : "Verify Account"}
               </Button>
 
               <div className="text-center">
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground font-body">
                   Didn't receive code?{" "}
                   <button
                     type="button"
                     onClick={handleResend}
                     disabled={timeLeft > 0 || isResending}
-                    className="font-medium text-stone-600 hover:text-stone-700 disabled:text-gray-400 disabled:cursor-not-allowed transition-colors"
+                    className="font-medium text-accent hover:text-accent-600 disabled:text-muted disabled:cursor-not-allowed transition-colors font-body"
                   >
                     {isResending
                       ? "Sending..."
@@ -260,7 +260,7 @@ export default function EmailVerification() {
 
               <Button
                 type="button"
-                className="w-full"
+                className="w-full btn-secondary font-body"
                 variant="secondary"
                 onClick={() => navigate("/auth/sign-in")}
               >

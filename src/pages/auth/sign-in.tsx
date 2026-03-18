@@ -157,14 +157,14 @@ export default function SignIn() {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen w-full flex items-center justify-center bg-background py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
-        <Card className="shadow-lg border border-gray-200">
+        <Card className="shadow-guestclic-lg border-border">
           <CardHeader className="text-center space-y-2">
-            <CardTitle className="text-3xl font-bold text-gray-900">
+            <CardTitle className="text-3xl font-bold font-display text-foreground">
               Sign In
             </CardTitle>
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-muted-foreground font-body">
               Welcome back! Please sign in to your account
             </p>
           </CardHeader>
@@ -173,7 +173,7 @@ export default function SignIn() {
             {/* Success Display */}
             {success && (
               <div
-                className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg"
+                className="bg-success-50 border border-success-200 text-success-700 px-4 py-3 rounded-lg"
                 role="status"
                 aria-live="polite"
               >
@@ -184,7 +184,7 @@ export default function SignIn() {
             {/* Error Display */}
             {error && (
               <div
-                className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg"
+                className="bg-error-50 border border-error-200 text-error-700 px-4 py-3 rounded-lg"
                 role="alert"
                 aria-live="polite"
                 id="form-error"
@@ -197,7 +197,7 @@ export default function SignIn() {
               <div className="space-y-2">
                 <Label
                   htmlFor="email"
-                  className="text-sm font-normal text-gray-700"
+                  className="text-sm font-medium text-foreground font-body"
                 >
                   Email <span aria-hidden="true">*</span>
                 </Label>
@@ -227,7 +227,7 @@ export default function SignIn() {
                 {errors.email && (
                   <p
                     id="email-error"
-                    className="mt-1 text-sm text-red-600"
+                    className="mt-1 text-sm text-error-600 font-body"
                     role="alert"
                   >
                     {errors.email}
@@ -238,7 +238,7 @@ export default function SignIn() {
               <div className="space-y-2">
                 <Label
                   htmlFor="password"
-                  className="text-sm font-normal text-gray-700"
+                  className="text-sm font-medium text-muted-foreground font-body"
                 >
                   Password <span aria-hidden="true">*</span>
                 </Label>
@@ -257,8 +257,8 @@ export default function SignIn() {
                     }}
                     className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 pr-12 ${
                       errors.password
-                        ? "border-red-500 focus:ring-red-500 focus:border-red-500"
-                        : "border-gray-300"
+                        ? "border-error-500 focus:ring-error-500 focus:border-error-500"
+                        : "border-border"
                     }`}
                     placeholder="•••••••"
                     aria-required="true"
@@ -272,7 +272,7 @@ export default function SignIn() {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="absolute right-2 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0 hover:bg-gray-100"
+                    className="absolute right-2 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0 border-border hover:bg-muted"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={
                       showPassword ? "Hide password" : "Show password"
@@ -281,16 +281,16 @@ export default function SignIn() {
                     id="password-toggle"
                   >
                     {showPassword ? (
-                      <EyeOff className="h-4 w-4 text-gray-500" />
+                      <EyeOff className="h-4 w-4 text-muted-foreground" />
                     ) : (
-                      <Eye className="h-4 w-4 text-gray-500" />
+                      <Eye className="h-4 w-4 text-muted-foreground" />
                     )}
                   </Button>
                 </div>
                 {errors.password && (
                   <p
                     id="password-error"
-                    className="mt-1 text-sm text-red-600"
+                    className="mt-1 text-sm text-error-600 font-body"
                     role="alert"
                   >
                     {errors.password}
@@ -316,17 +316,18 @@ export default function SignIn() {
                   />
                   <Label
                     htmlFor="remember-me"
-                    className="text-sm text-gray-700 cursor-pointer"
+                    className="text-sm text-foreground cursor-pointer font-body"
                   >
                     Remember me
                   </Label>
                 </div>
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant="ghost"
                   size="sm"
                   onClick={() => navigate("/auth/forgot-password")}
                   aria-label="Forgot password? Go to password reset page"
+                  className="text-accent hover:text-muted-foreground font-body"
                 >
                   Forgot password?
                 </Button>
@@ -338,7 +339,7 @@ export default function SignIn() {
               <Button
                 ref={submitButtonRef}
                 type="submit"
-                className="w-full"
+                className="w-full btn-primary font-body"
                 disabled={isLoading}
                 /*disabled={isLoading || !recaptchaToken}*/
                 aria-describedby={error ? "form-error" : undefined}

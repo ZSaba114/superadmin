@@ -1,36 +1,38 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Poppins:wght@300;400;500;600;700&display=swap");
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --background: hsl(0, 0%, 97%);
-  --foreground: hsl(20, 14.3%, 4.1%);
-  --muted: hsl(60, 4.8%, 95.9%);
-  --muted-foreground: hsl(25, 5.3%, 44.7%);
-  --popover: hsl(0, 0%, 100%);
-  --popover-foreground: hsl(20, 14.3%, 4.1%);
-  --card: hsl(0, 0%, 100%);
-  --card-foreground: hsl(20, 14.3%, 4.1%);
-  --border: hsl(214, 32%, 91%);
-  --input: hsl(214, 32%, 91%);
-  --primary: hsl(0, 0%, 0%);
-  --primary-foreground: hsl(0, 0%, 100%);
-  --secondary: hsl(60, 4.8%, 95.9%);
-  --secondary-foreground: hsl(24, 9.8%, 10%);
-  --accent: hsl(60, 4.8%, 95.9%);
-  --accent-foreground: hsl(24, 9.8%, 10%);
-  --destructive: hsl(0, 84.2%, 60.2%);
-  --destructive-foreground: hsl(60, 9.1%, 97.8%);
-  --ring: hsl(0, 0%, 0%);
-  --radius: 0.75rem;
-  --sidebar-background: hsl(0, 0%, 100%);
-  --sidebar-foreground: hsl(20, 14.3%, 4.1%);
-  --sidebar-primary: hsl(0, 0%, 0%);
-  --sidebar-primary-foreground: hsl(0, 0%, 100%);
-  --sidebar-accent: hsl(60, 4.8%, 95.9%);
-  --sidebar-accent-foreground: hsl(24, 9.8%, 10%);
-  --sidebar-border: hsl(214, 32%, 91%);
-  --sidebar-ring: hsl(0, 0%, 0%);
+  /* GuestClic Graphic Charter Colors */
+  --background: #f6f5f1;
+  --foreground: #1c1710;
+  --muted: #e5e1d4;
+  --muted-foreground: #4a4035;
+  --popover: #ffffff;
+  --popover-foreground: #1c1710;
+  --card: #ffffff;
+  --card-foreground: #1c1710;
+  --border: #cdc3aa;
+  --input: #f6f5f1;
+  --primary: #af9171;
+  --primary-foreground: #ffffff;
+  --secondary: #cfb27a;
+  --secondary-foreground: #1c1710;
+  --accent: #bda579;
+  --accent-foreground: #1c1710;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --ring: #af9171;
+  --radius: 0.5rem;
+  --sidebar-background: #1c1710;
+  --sidebar-foreground: #f6f5f1;
+  --sidebar-primary: #af9171;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #cfb27a;
+  --sidebar-accent-foreground: #1c1710;
+  --sidebar-border: #3a3328;
+  --sidebar-ring: #af9171;
 
   /* Theme configurator variables */
   --theme-primary: var(--primary);
@@ -38,12 +40,12 @@
   --theme-secondary: var(--secondary);
   --theme-secondary-foreground: var(--secondary-foreground);
   --theme-radius: var(--radius);
-  --theme-font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  --theme-font-family: "Poppins", "Arial", "Helvetica", sans-serif;
   --theme-font-size-base: 14px;
-  --theme-font-weight-normal: 400;
-  --theme-font-weight-medium: 500;
-  --theme-font-weight-semibold: 600;
-  --theme-font-weight-bold: 700;
+  --theme-font-weight-normal: 300;
+  --theme-font-weight-medium: 400;
+  --theme-font-weight-semibold: 500;
+  --theme-font-weight-bold: 600;
 }
 
 .dark {
@@ -89,8 +91,74 @@
   }
 
   body {
-    @apply font-sans antialiased bg-background text-foreground;
+    @apply font-body antialiased bg-background text-foreground;
   }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-display font-semibold;
+  }
+}
+
+/* Component utilities */
+@layer components {
+  .btn-primary {
+    @apply bg-primary text-primary-foreground hover:bg-primary-600 focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 focus:ring-offset-background;
+  }
+  .btn-secondary {
+    @apply bg-secondary text-secondary-foreground hover:bg-secondary-600 focus:ring-2 focus:ring-secondary-500 focus:ring-offset-2 focus:ring-offset-background;
+  }
+  .btn-accent {
+    @apply bg-accent text-accent-foreground hover:bg-accent-600 focus:ring-2 focus:ring-accent-500 focus:ring-offset-2 focus:ring-offset-background;
+  }
+  .card {
+    @apply bg-card text-card-foreground rounded-lg border border-border shadow-sm;
+  }
+  .input {
+    @apply flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .label {
+    @apply text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70;
+  }
+}
+
+/* Custom utility classes for graphic charter */
+.guestclic-gradient {
+  background: linear-gradient(135deg, #af9171 0%, #cfb27a 100%);
+}
+
+.text-guestclic {
+  color: #af9171;
+}
+
+.bg-guestclic {
+  background-color: #af9171;
+}
+
+.border-guestclic {
+  border-color: #af9171;
+}
+
+/* Letter spacing utilities */
+.tracking-widest {
+  letter-spacing: 0.1em;
+}
+
+/* Custom shadows */
+.shadow-guestclic {
+  box-shadow:
+    0 4px 6px -1px rgba(175, 145, 113, 0.1),
+    0 2px 4px -1px rgba(175, 145, 113, 0.06);
+}
+
+.shadow-guestclic-lg {
+  box-shadow:
+    0 10px 15px -3px rgba(175, 145, 113, 0.1),
+    0 4px 6px -2px rgba(175, 145, 113, 0.05);
 }
 
 /* Grain texture overlay */
@@ -107,7 +175,7 @@ Texture Background - You can modify these values:
 */
 
 .grain-texture::before {
-  content: '';
+  content: "";
   position: fixed;
   top: 0;
   left: 0;

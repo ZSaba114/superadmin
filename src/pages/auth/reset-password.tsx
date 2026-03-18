@@ -175,14 +175,14 @@ export default function ResetPassword() {
 
   if (!isValidToken) {
     return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="min-h-screen w-full flex items-center justify-center bg-background py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-md w-full space-y-8">
-          <Card className="shadow-lg border border-gray-200">
+          <Card className="shadow-guestclic-lg border-border">
             <CardHeader className="text-center space-y-2">
-              <CardTitle className="text-3xl font-bold text-gray-900">
+              <CardTitle className="text-3xl font-bold font-display text-foreground">
                 Invalid Reset Link
               </CardTitle>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-muted-foreground font-body">
                 This password reset link is invalid or has expired.
               </p>
             </CardHeader>
@@ -190,7 +190,7 @@ export default function ResetPassword() {
               <div className="text-center">
                 <Link
                   to="/auth/forgot-password"
-                  className="font-normal text-primary-600 hover:text-primary-700"
+                  className="font-normal text-accent hover:text-accent-600 font-body"
                 >
                   Request a new reset link
                 </Link>
@@ -203,14 +203,14 @@ export default function ResetPassword() {
   }
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen w-full flex items-center justify-center bg-background py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
-        <Card className="shadow-lg border border-gray-200">
+        <Card className="shadow-guestclic-lg border-border">
           <CardHeader className="text-center space-y-2">
-            <CardTitle className="text-3xl font-bold text-gray-900">
+            <CardTitle className="text-3xl font-bold font-display text-foreground">
               Reset Password
             </CardTitle>
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-muted-foreground font-body">
               Enter your new password below
             </p>
           </CardHeader>
@@ -219,7 +219,7 @@ export default function ResetPassword() {
             {/* Error Display */}
             {error && (
               <div
-                className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg"
+                className="bg-error-50 border border-error-200 text-error-700 px-4 py-3 rounded-lg"
                 role="alert"
                 aria-live="polite"
               >
@@ -230,7 +230,7 @@ export default function ResetPassword() {
             {/* Success Display */}
             {success && (
               <div
-                className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg"
+                className="bg-success-50 border border-success-200 text-success-700 px-4 py-3 rounded-lg"
                 role="status"
                 aria-live="polite"
               >
@@ -242,7 +242,7 @@ export default function ResetPassword() {
               <div className="space-y-2">
                 <Label
                   htmlFor="password"
-                  className="text-sm font-normal text-gray-700"
+                  className="text-sm font-medium text-foreground font-body"
                 >
                   New Password
                 </Label>
@@ -260,8 +260,8 @@ export default function ResetPassword() {
                     }}
                     className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 pr-12 ${
                       errors.password
-                        ? "border-red-500 focus:ring-red-500 focus:border-red-500"
-                        : "border-gray-300"
+                        ? "border-error-500 focus:ring-error-500 focus:border-error-500"
+                        : "border-border"
                     }`}
                     placeholder="Enter new password"
                   />
@@ -269,44 +269,46 @@ export default function ResetPassword() {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="absolute right-2 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0 hover:bg-gray-100"
+                    className="absolute right-2 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0 hover:bg-muted"
                     onClick={() => setShowPassword(!showPassword)}
                   >
                     {showPassword ? (
-                      <EyeOff className="h-4 w-4 text-gray-500" />
+                      <EyeOff className="h-4 w-4 text-muted-foreground" />
                     ) : (
-                      <Eye className="h-4 w-4 text-gray-500" />
+                      <Eye className="h-4 w-4 text-muted-foreground" />
                     )}
                   </Button>
                 </div>
                 {errors.password && (
-                  <p className="mt-1 text-sm text-red-600">{errors.password}</p>
+                  <p className="mt-1 text-sm text-error-600 font-body">
+                    {errors.password}
+                  </p>
                 )}
 
                 {password && (
                   <div className="mt-2 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-gray-600">
+                      <span className="text-xs text-muted-foreground font-body">
                         Password strength
                       </span>
                       <span
-                        className={`text-xs font-medium ${
+                        className={`text-xs font-medium font-body ${
                           passwordStrength.score <= 2
-                            ? "text-red-600"
+                            ? "text-error-600"
                             : passwordStrength.score === 3
-                              ? "text-yellow-600"
+                              ? "text-warning-600"
                               : passwordStrength.score === 4
-                                ? "text-blue-600"
-                                : "text-green-600"
+                                ? "text-info-600"
+                                : "text-success-600"
                         }`}
                       >
                         {passwordStrength.message}
                       </span>
                     </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
+                    <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
                       <div
                         className={`h-full transition-all duration-300 ease-out ${
-                          passwordStrength.color || "bg-gray-300"
+                          passwordStrength.color || "bg-border"
                         }`}
                         style={{ width: `${passwordStrength.percentage}%` }}
                       />
@@ -314,15 +316,15 @@ export default function ResetPassword() {
 
                     {/* Password Requirements */}
                     <div className="space-y-1 mt-2">
-                      <p className="text-xs font-medium text-gray-700 mb-1">
+                      <p className="text-xs font-medium text-foreground font-body mb-1">
                         Password must contain:
                       </p>
                       <ul className="space-y-1">
                         <li
-                          className={`text-xs flex items-center ${
+                          className={`text-xs flex items-center font-body ${
                             passwordStrength.checks.length
-                              ? "text-green-600 line-through"
-                              : "text-gray-500"
+                              ? "text-success-600 line-through"
+                              : "text-muted-foreground"
                           }`}
                         >
                           <span className="mr-2">
@@ -331,10 +333,10 @@ export default function ResetPassword() {
                           Between 8 and 128 characters
                         </li>
                         <li
-                          className={`text-xs flex items-center ${
+                          className={`text-xs flex items-center font-body ${
                             passwordStrength.checks.lowercase
-                              ? "text-green-600 line-through"
-                              : "text-gray-500"
+                              ? "text-success-600 line-through"
+                              : "text-muted-foreground"
                           }`}
                         >
                           <span className="mr-2">
@@ -343,10 +345,10 @@ export default function ResetPassword() {
                           At least one lowercase letter (a-z)
                         </li>
                         <li
-                          className={`text-xs flex items-center ${
+                          className={`text-xs flex items-center font-body ${
                             passwordStrength.checks.uppercase
-                              ? "text-green-600 line-through"
-                              : "text-gray-500"
+                              ? "text-success-600 line-through"
+                              : "text-muted-foreground"
                           }`}
                         >
                           <span className="mr-2">
@@ -355,10 +357,10 @@ export default function ResetPassword() {
                           At least one uppercase letter (A-Z)
                         </li>
                         <li
-                          className={`text-xs flex items-center ${
+                          className={`text-xs flex items-center font-body ${
                             passwordStrength.checks.numbers
-                              ? "text-green-600 line-through"
-                              : "text-gray-500"
+                              ? "text-success-600 line-through"
+                              : "text-muted-foreground"
                           }`}
                         >
                           <span className="mr-2">
@@ -367,10 +369,10 @@ export default function ResetPassword() {
                           At least one number (0-9)
                         </li>
                         <li
-                          className={`text-xs flex items-center ${
+                          className={`text-xs flex items-center font-body ${
                             passwordStrength.checks.special
-                              ? "text-green-600 line-through"
-                              : "text-gray-500"
+                              ? "text-success-600 line-through"
+                              : "text-muted-foreground"
                           }`}
                         >
                           <span className="mr-2">
@@ -387,7 +389,7 @@ export default function ResetPassword() {
               <div className="space-y-2">
                 <Label
                   htmlFor="confirm-password"
-                  className="text-sm font-normal text-gray-700"
+                  className="text-sm font-medium text-foreground font-body"
                 >
                   Confirm New Password
                 </Label>
@@ -405,8 +407,8 @@ export default function ResetPassword() {
                     }}
                     className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 pr-12 ${
                       errors.confirmPassword
-                        ? "border-red-500 focus:ring-red-500 focus:border-red-500"
-                        : "border-gray-300"
+                        ? "border-error-500 focus:ring-error-500 focus:border-error-500"
+                        : "border-border"
                     }`}
                     placeholder="Confirm new password"
                   />
@@ -414,30 +416,34 @@ export default function ResetPassword() {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="absolute right-2 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0 hover:bg-gray-100"
+                    className="absolute right-2 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0 hover:bg-muted"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                   >
                     {showConfirmPassword ? (
-                      <EyeOff className="h-4 w-4 text-gray-500" />
+                      <EyeOff className="h-4 w-4 text-muted-foreground" />
                     ) : (
-                      <Eye className="h-4 w-4 text-gray-500" />
+                      <Eye className="h-4 w-4 text-muted-foreground" />
                     )}
                   </Button>
                 </div>
                 {errors.confirmPassword && (
-                  <p className="mt-1 text-sm text-red-600">
+                  <p className="mt-1 text-sm text-error-600 font-body">
                     {errors.confirmPassword}
                   </p>
                 )}
               </div>
 
-              <Button type="submit" className="w-full" disabled={isLoading}>
+              <Button
+                type="submit"
+                className="w-full btn-primary font-body"
+                disabled={isLoading}
+              >
                 {isLoading ? "Resetting..." : "Reset Password"}
               </Button>
 
               <Button
                 type="button"
-                className="w-full"
+                className="w-full btn-secondary font-body"
                 variant="secondary"
                 size="sm"
                 onClick={() => navigate("/auth/sign-in")}

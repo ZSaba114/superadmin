@@ -64,10 +64,10 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
   };
 
   return (
-    <aside className="w-60 bg-white lg:bg-transparent flex flex-col relative z-10 h-full border-r border-stone-200 lg:border-0">
+    <aside className="w-60 bg-card lg:bg-transparent flex flex-col relative z-10 h-full border-r border-border lg:border-0">
       {/* Brand Header */}
       <div className="p-6 pb-0 relative z-10 flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-stone-900">
+        <h1 className="text-lg font-semibold text-foreground font-display">
           GuestClic Dashboard
         </h1>
         {/* Close button for mobile */}
@@ -76,7 +76,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
             variant="ghost"
             size="sm"
             onClick={onClose}
-            className="lg:hidden p-1 text-stone-600 hover:text-stone-900 hover:bg-stone-100"
+            className="lg:hidden p-1 text-muted-foreground hover:text-foreground hover:bg-muted"
           >
             <X className="h-5 w-5" />
           </Button>
@@ -93,10 +93,10 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
             <NavLink key={item.href} to={item.href}>
               <div
                 className={cn(
-                  "flex items-center text-sm font-normal rounded-lg cursor-pointer",
+                  "flex items-center text-sm font-medium rounded-lg cursor-pointer font-body",
                   isActive
-                    ? "px-3 py-2 shadow-sm hover:shadow-md bg-stone-800 hover:bg-stone-700 relative bg-gradient-to-b from-stone-700 to-stone-800 border border-stone-900 text-stone-50 hover:bg-gradient-to-b hover:from-stone-800 hover:to-stone-800 hover:border-stone-900 after:absolute after:inset-0 after:rounded-[inherit] after:box-shadow after:shadow-[inset_0_1px_0px_rgba(255,255,255,0.25),inset_0_-2px_0px_rgba(0,0,0,0.35)] after:pointer-events-none duration-300 ease-in align-middle select-none font-sans text-center antialiased"
-                    : "px-3 py-2 text-stone-700 hover:bg-stone-100 transition-colors duration-200 border border-transparent",
+                    ? "px-3 py-2 shadow-sm hover:shadow-md bg-primary hover:bg-primary-600 relative bg-gradient-to-b from-primary to-primary-600 border border-primary-900 text-primary-foreground hover:bg-gradient-to-b hover:from-primary-600 hover:to-primary-600 hover:border-primary-900 after:absolute after:inset-0 after:rounded-[inherit] after:box-shadow after:shadow-[inset_0_1px_0px_rgba(255,255,255,0.25),inset_0_-2px_0px_rgba(0,0,0,0.35)] after:pointer-events-none duration-300 ease-in align-middle select-none text-center antialiased"
+                    : "px-3 py-2 text-muted-foreground hover:bg-muted transition-colors duration-200 border border-transparent",
                 )}
               >
                 <Icon className="mr-3 w-4 h-4" />
@@ -107,7 +107,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
         })}
 
         {/* Auth Section */}
-        <div className="pt-4 border-t border-stone-200 mt-4">
+        <div className="pt-4 border-t border-border mt-4">
           {authItems.map((item) => {
             const Icon = item.icon;
 
@@ -115,7 +115,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
               <Button
                 key={item.href}
                 variant="ghost"
-                className="flex items-center text-sm font-normal rounded-lg cursor-pointer px-3 py-2 text-stone-700 hover:bg-stone-100 transition-colors duration-200 border border-transparent"
+                className="flex items-center text-sm font-medium rounded-lg cursor-pointer px-3 py-2 text-muted-foreground hover:bg-muted transition-colors duration-200 border border-transparent font-body"
                 onClick={item.title === "Log out" ? handleLogout : undefined}
               >
                 <Icon className="mr-3 w-4 h-4" />

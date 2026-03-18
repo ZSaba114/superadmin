@@ -5,6 +5,9 @@ import { Switch } from "@/components/ui/switch";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Toaster } from "@/components/ui/toaster";
+import EditProfileModal from "@/components/profile/EditProfileModal";
+import { useToast } from "@/hooks/use-toast";
 import {
   Smartphone,
   MessageCircle,
@@ -25,7 +28,7 @@ import {
 } from "lucide-react";
 import type { SettingsState } from "@/lib/types";
 import { useAuth } from "@/auth/AuthContext";
-import { getUserAccount } from "@/store/userRequests";
+import { getUserAccount, updateUserAccount } from "@/store/userRequests";
 
 interface UserProfile {
   _id: string;
@@ -78,6 +81,8 @@ export default function Profile() {
   const [stats, setStats] = useState<ProfileStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const { toast } = useToast();
 
   const [settings, setSettings] = useState<SettingsState>({
     emailOnFollow: true,
@@ -157,6 +162,50 @@ export default function Profile() {
 
   const handleRefresh = () => {
     fetchProfileData();
+  };
+
+  const handleUpdateProfile = async (updatedData: {
+    firstName?: string;
+    lastName?: string;
+    phoneNumber?: string;
+    address?: string;
+    dateOfBirth?: Date;
+  }) => {
+    try {
+      // Convert Date to string for API call
+      const apiData = {
+        ...updatedData,
+        dateOfBirth: updatedData.dateOfBirth?.toISOString(),
+      };
+
+      const response = await updateUserAccount(apiData);
+
+      if (response.success) {
+        // Update local state with the new data
+        setProfile((prev) => (prev ? { ...prev, ...updatedData } : null));
+
+        toast({
+          title: "Profile Updated",
+          description: "Your profile has been successfully updated.",
+        });
+
+        // Refresh profile data to get the latest from server
+        await fetchProfileData();
+      } else {
+        throw new Error(response.message || "Failed to update profile");
+      }
+    } catch (err: any) {
+      console.error("Profile update error:", err);
+      toast({
+        title: "Update Failed",
+        description:
+          err.response?.data?.message ||
+          err.message ||
+          "Failed to update profile. Please try again.",
+        variant: "destructive",
+      });
+      throw err;
+    }
   };
 
   const formatRelativeTime = (date?: Date | string) => {
@@ -446,6 +495,7 @@ export default function Profile() {
                   variant="ghost"
                   size="sm"
                   className="text-primary-500 hover:text-primary-600"
+                  onClick={() => setIsEditModalOpen(true)}
                 >
                   <Edit className="w-4 h-4" />
                 </Button>
@@ -714,6 +764,13 @@ export default function Profile() {
           </Card>
         </div>
       </div>
+      <EditProfileModal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        profile={profile}
+        onUpdate={handleUpdateProfile}
+      />
+      <Toaster />
     </div>
   );
 }

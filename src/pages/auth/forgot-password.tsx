@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { forgotPassword } from "@/store/authRequests";
 
 export default function ForgotPassword() {
@@ -70,14 +70,14 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen w-full flex items-center justify-center bg-background py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
-        <Card className="shadow-lg border border-gray-200">
+        <Card className="shadow-guestclic-lg border-border">
           <CardHeader className="text-center space-y-2">
-            <CardTitle className="text-3xl font-bold text-gray-900">
+            <CardTitle className="text-3xl font-bold font-display text-foreground">
               Forgot Password
             </CardTitle>
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-muted-foreground font-body">
               Enter your email address and we'll send you a reset link
             </p>
           </CardHeader>
@@ -86,7 +86,7 @@ export default function ForgotPassword() {
             {/* Error Display */}
             {error && (
               <div
-                className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg"
+                className="bg-error-50 border border-error-200 text-error-700 px-4 py-3 rounded-lg"
                 role="alert"
                 aria-live="polite"
               >
@@ -97,7 +97,7 @@ export default function ForgotPassword() {
             {/* Success Display */}
             {success && (
               <div
-                className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg"
+                className="bg-success-50 border border-success-200 text-success-700 px-4 py-3 rounded-lg"
                 role="status"
                 aria-live="polite"
               >
@@ -109,7 +109,7 @@ export default function ForgotPassword() {
               <div className="space-y-2">
                 <Label
                   htmlFor="email"
-                  className="text-sm font-normal text-gray-700"
+                  className="text-sm font-medium text-foreground font-body"
                 >
                   Email Address <span aria-hidden="true">*</span>
                 </Label>
@@ -127,8 +127,8 @@ export default function ForgotPassword() {
                   }}
                   className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 ${
                     errors.email
-                      ? "border-red-500 focus:ring-red-500 focus:border-red-500"
-                      : "border-gray-300"
+                      ? "border-error-500 focus:ring-error-500 focus:border-error-500"
+                      : "border-border"
                   }`}
                   placeholder="your@email.com"
                   aria-required="true"
@@ -139,7 +139,7 @@ export default function ForgotPassword() {
                 {errors.email && (
                   <p
                     id="email-error"
-                    className="mt-1 text-sm text-red-600"
+                    className="mt-1 text-sm text-error-600 font-body"
                     role="alert"
                   >
                     {errors.email}
@@ -150,7 +150,7 @@ export default function ForgotPassword() {
               <Button
                 ref={submitButtonRef}
                 type="submit"
-                className="w-full"
+                className="w-full btn-primary font-body"
                 disabled={isLoading}
                 aria-describedby={
                   error ? "form-error" : success ? "form-success" : undefined
@@ -160,7 +160,7 @@ export default function ForgotPassword() {
               </Button>
               <Button
                 type="button"
-                className="w-full"
+                className="w-full btn-secondary font-body"
                 variant="secondary"
                 size="sm"
                 onClick={() => navigate("/auth/sign-in")}

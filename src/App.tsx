@@ -96,18 +96,20 @@ function Layout({
         {/* TopBar with mobile burger menu */}
         <TopBar onMenuClick={() => setSidebarOpen(true)} />
 
-        <Card className="flex-1 border border-stone-200 bg-white relative z-20 m-3 lg:m-6 mt-0">
+        <Card className="flex-1 border-border bg-card relative z-20 m-3 lg:m-6 mt-0 shadow-guestclic">
           {title && (
             <div className="pt-6 px-3 lg:px-6 pb-4">
-              <h1 className="text-xl font-semibold text-stone-900 mb-1">
+              <h1 className="text-xl font-semibold text-foreground font-display mb-1">
                 {title}
               </h1>
 
               {description && (
-                <p className="text-sm text-stone-600">{description}</p>
+                <p className="text-sm text-muted-foreground font-body">
+                  {description}
+                </p>
               )}
 
-              <div className="border-b border-stone-200 mt-4"></div>
+              <div className="border-b border-border mt-4"></div>
             </div>
           )}
 
