@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/toaster";
 import EditProfileModal from "@/components/profile/EditProfileModal";
+import ProfilePictureUpload from "@/components/profile/ProfilePictureUpload";
 import { useToast } from "@/hooks/use-toast";
 import {
   Smartphone,
@@ -208,6 +209,16 @@ export default function Profile() {
     }
   };
 
+  const handleProfilePhotoUpdate = async (newPhotoUrl?: string) => {
+    // Update local state immediately for better UX
+    setProfile((prev) =>
+      prev ? { ...prev, profilePhotoUrl: newPhotoUrl } : null,
+    );
+
+    // Refresh profile data to ensure consistency with server
+    await fetchProfileData();
+  };
+
   const formatRelativeTime = (date?: Date | string) => {
     if (!date) return "Never";
     const dateObj = typeof date === "string" ? new Date(date) : date;
@@ -333,20 +344,26 @@ export default function Profile() {
           <div className="relative z-10">
             <div className="flex items-center justify-between">
               <div className="flex items-center">
-                <Avatar className="w-16 h-16 border-2 border-white/20">
-                  <AvatarImage
-                    src={profile.profilePhotoUrl}
-                    alt={`${profile.firstName} ${profile.lastName}`}
-                    onError={(e) => {
-                      e.currentTarget.src = "";
-                      e.currentTarget.style.display = "none";
-                    }}
+                <div className="relative group">
+                  <Avatar className="w-20 h-20 border-2 border-white/20">
+                    <AvatarImage
+                      src={profile.profilePhotoUrl}
+                      alt={`${profile.firstName} ${profile.lastName}`}
+                      onError={(e) => {
+                        e.currentTarget.src = "";
+                        e.currentTarget.style.display = "none";
+                      }}
+                    />
+                    <AvatarFallback className="bg-stone-700 text-white text-lg">
+                      {profile.firstName?.charAt(0)}
+                      {profile.lastName?.charAt(0)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <ProfilePictureUpload
+                    currentPhotoUrl={profile.profilePhotoUrl}
+                    onPhotoUpdate={handleProfilePhotoUpdate}
                   />
-                  <AvatarFallback className="bg-stone-700 text-white text-lg">
-                    {profile.firstName?.charAt(0)}
-                    {profile.lastName?.charAt(0)}
-                  </AvatarFallback>
-                </Avatar>
+                </div>
                 <div className="ml-4">
                   <div className="flex items-center gap-3 mb-1">
                     <h2 className="text-2xl font-bold text-white">

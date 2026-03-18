@@ -1,12 +1,18 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { useLoading } from "@/contexts/LoadingContext";
+import { useEffect } from "react";
 
 const RequireAuth = () => {
-  // ✅ consume AuthContext — no local state, no cookie reading, no API calls
   const { isAuthenticated, isLoading } = useAuth();
+  const { setLoading } = useLoading();
   const location = useLocation();
 
-  if (isLoading) return <div>Loading...</div>;
+  useEffect(() => {
+    setLoading(isLoading);
+  }, [isLoading, setLoading]);
+
+  if (isLoading) return null; // GlobalLoader will handle the loading state
 
   if (!isAuthenticated) {
     // ✅ save where they were trying to go for redirect after login

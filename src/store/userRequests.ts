@@ -25,3 +25,34 @@ export const updateUserAccount = async (userData: {
     throw err;
   }
 };
+
+export const uploadProfilePicture = async (file: File) => {
+  try {
+    const formData = new FormData();
+    formData.append("profilePicture", file);
+
+    const response = await apiClient.post(
+      "/api/users/upload-profile",
+      formData,
+      {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      },
+    );
+    return response.data;
+  } catch (err: any) {
+    console.log("error", err.response?.data || err.message || err);
+    throw err;
+  }
+};
+
+export const deleteProfilePicture = async () => {
+  try {
+    const response = await apiClient.delete("/api/users/profile-picture");
+    return response.data;
+  } catch (err: any) {
+    console.log("error", err.response?.data || err.message || err);
+    throw err;
+  }
+};

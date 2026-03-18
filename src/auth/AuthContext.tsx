@@ -23,6 +23,7 @@ interface User {
   firstName: string;
   lastName: string;
   role: UserRole;
+  profilePhotoUrl?: string;
 }
 
 interface AuthContextProps {

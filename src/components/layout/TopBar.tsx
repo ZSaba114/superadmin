@@ -3,6 +3,8 @@ import { useState, useRef, useEffect } from "react";
 import { Bell, Search, Eye, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { useAuth } from "@/auth/AuthContext";
+import { useNavigate } from "react-router-dom";
 
 interface Notification {
   id: string;
@@ -13,19 +15,17 @@ interface Notification {
 
 interface TopBarProps {
   notifications?: Notification[];
-  userName?: string;
-  userEmail?: string;
   onViewAsGuest?: () => void;
   onMenuClick?: () => void;
 }
 
 export function TopBar({
   notifications = [],
-  userName = "John Doe",
-  userEmail = "john@example.com",
   onViewAsGuest,
   onMenuClick,
 }: TopBarProps) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -35,6 +35,22 @@ export function TopBar({
   const profileRef = useRef<HTMLDivElement>(null);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
+
+  const handleProfileClick = () => {
+    navigate("/profile");
+    setShowProfile(false);
+  };
+
+  const handleSettingsClick = () => {
+    // Navigate to settings when implemented
+    setShowProfile(false);
+  };
+
+  const handleLogout = async () => {
+    const { logout } = useAuth();
+    await logout();
+    setShowProfile(false);
+  };
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -51,6 +67,12 @@ export function TopBar({
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  const userName = user ? `${user.firstName} ${user.lastName}` : "Guest User";
+  const userEmail = user?.email || "guest@example.com";
+  const userInitials = user
+    ? `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase()
+    : "GU";
 
   return (
     <header className="sticky top-0 z-50 w-full p-3 border-b border-border backdrop-blur">
@@ -168,13 +190,9 @@ export function TopBar({
               }}
             >
               <Avatar className="w-11 h-11 border-2 border-border hover:border-primary transition-colors duration-200">
-                <AvatarImage src={"davy"} alt={"davy"} />
+                <AvatarImage src={user?.profilePhotoUrl} alt={userName} />
                 <AvatarFallback className="bg-primary text-primary-foreground text-xs font-semibold font-display">
-                  {"davy"
-                    .split(" ")
-                    .map((n) => n[0])
-                    .join("")
-                    .toUpperCase()}
+                  {userInitials}
                 </AvatarFallback>
               </Avatar>
             </button>
@@ -191,12 +209,13 @@ export function TopBar({
                 </div>
                 <ul className="py-1">
                   {[
-                    { label: "Profile" },
-                    { label: "Settings" },
-                    { label: "Logout", danger: true },
-                  ].map(({ label, danger }) => (
+                    { label: "Profile", onClick: handleProfileClick },
+                    { label: "Settings", onClick: handleSettingsClick },
+                    { label: "Logout", onClick: handleLogout, danger: true },
+                  ].map(({ label, onClick, danger }) => (
                     <li key={label}>
                       <button
+                        onClick={onClick}
                         className={`w-full text-left px-4 py-2 text-sm transition-colors duration-150 font-body ${
                           danger
                             ? "text-destructive hover:bg-destructive/10 hover:text-destructive-foreground"

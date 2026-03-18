@@ -4,15 +4,15 @@ import { verifyEmail, resendVerificationEmail } from "@/store/authRequests";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { useLoading } from "@/contexts/LoadingContext";
 
 export default function EmailVerification() {
   const [code, setCode] = useState(["", "", "", "", "", ""]);
-  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [isResending, setIsResending] = useState(false);
   const [email, setEmail] = useState("");
   const [timeLeft, setTimeLeft] = useState(60); // Resend countdown
+  const { setLoading } = useLoading();
   const navigate = useNavigate();
   const location = useLocation();
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
@@ -100,7 +100,7 @@ export default function EmailVerification() {
       return;
     }
 
-    setIsLoading(true);
+    setLoading(true);
     setError("");
 
     try {
@@ -124,14 +124,14 @@ export default function EmailVerification() {
       setCode(["", "", "", "", "", ""]);
       inputRefs.current[0]?.focus();
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
   const handleResend = async () => {
     if (timeLeft > 0 || !email) return;
 
-    setIsResending(true);
+    setLoading(true);
     setError("");
 
     try {
@@ -143,7 +143,7 @@ export default function EmailVerification() {
         err.response?.data?.message || "Failed to resend verification code.",
       );
     } finally {
-      setIsResending(false);
+      setLoading(false);
     }
   };
 
@@ -235,9 +235,11 @@ export default function EmailVerification() {
               <Button
                 type="submit"
                 className="w-full btn-primary font-body"
-                disabled={isLoading || code.join("").length !== 6}
+                disabled={code.join("").length !== 6}
               >
-                {isLoading ? "Verifying..." : "Verify Account"}
+                {code.join("").length === 6
+                  ? "Verify Account"
+                  : "Enter 6-digit code"}
               </Button>
 
               <div className="text-center">
@@ -246,14 +248,10 @@ export default function EmailVerification() {
                   <button
                     type="button"
                     onClick={handleResend}
-                    disabled={timeLeft > 0 || isResending}
+                    disabled={timeLeft > 0}
                     className="font-medium text-accent hover:text-accent-600 disabled:text-muted disabled:cursor-not-allowed transition-colors font-body"
                   >
-                    {isResending
-                      ? "Sending..."
-                      : timeLeft > 0
-                        ? `Resend (${timeLeft}s)`
-                        : "Resend"}
+                    {timeLeft > 0 ? `Resend (${timeLeft}s)` : "Resend"}
                   </button>
                 </p>
               </div>

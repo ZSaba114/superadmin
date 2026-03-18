@@ -48,6 +48,10 @@ import { AuthProvider } from "@/auth/AuthContext";
 
 import RoleGuard from "@/auth/RoleGuard";
 
+import { LoadingProvider } from "@/contexts/LoadingContext";
+
+import GlobalLoader from "@/components/ui/loading-spinner";
+
 function Layout({
   children,
 
@@ -131,129 +135,135 @@ function Layout({
 
 function Router() {
   return (
-    <AuthProvider>
-      <Routes>
-        {/* Protected Routes */}
+    <LoadingProvider>
+      <AuthProvider>
+        <GlobalLoader />
+        <Routes>
+          {/* Protected Routes */}
 
-        <Route element={<RequireAuth />}>
-          {/* Super Admin Routes - Full Access */}
+          <Route element={<RequireAuth />}>
+            {/* Super Admin Routes - Full Access */}
 
-          <Route element={<RoleGuard roles={["super_admin"]} />}>
+            <Route element={<RoleGuard roles={["super_admin"]} />}>
+              <Route
+                path="/"
+                element={
+                  <Layout>
+                    <Dashboard />
+                  </Layout>
+                }
+              />
+
+              <Route
+                path="/tables"
+                element={
+                  <Layout
+                    title="Tables"
+                    description="Browse and manage data across different views"
+                  >
+                    <Tables />
+                  </Layout>
+                }
+              />
+
+              <Route
+                path="/subscriptions"
+                element={
+                  <Layout
+                    title="Subscriptions"
+                    description="Manage your billing, plans, and subscription settings"
+                  >
+                    <Subscriptions />
+                  </Layout>
+                }
+              />
+            </Route>
+
+            {/* Hosting Admin & Super Admin Routes */}
+
             <Route
-              path="/"
-              element={
-                <Layout>
-                  <Dashboard />
-                </Layout>
-              }
-            />
+              element={<RoleGuard roles={["hosting_admin", "super_admin"]} />}
+            >
+              <Route
+                path="/notifications"
+                element={
+                  <Layout
+                    title="Notifications"
+                    description="Stay updated with your latest alerts and messages"
+                  >
+                    <Notifications />
+                  </Layout>
+                }
+              />
+            </Route>
+
+            {/* All Authenticated Users Routes */}
 
             <Route
-              path="/tables"
               element={
-                <Layout
-                  title="Tables"
-                  description="Browse and manage data across different views"
-                >
-                  <Tables />
-                </Layout>
-              }
-            />
+                <RoleGuard
+                  roles={[
+                    "guest",
 
-            <Route
-              path="/subscriptions"
-              element={
-                <Layout
-                  title="Subscriptions"
-                  description="Manage your billing, plans, and subscription settings"
-                >
-                  <Subscriptions />
-                </Layout>
+                    "hostel_staff",
+
+                    "service_provider",
+
+                    "hosting_admin",
+
+                    "super_admin",
+                  ]}
+                />
               }
-            />
+            >
+              <Route
+                path="/profile"
+                element={
+                  <Layout
+                    title="Profile"
+                    description="Manage your account settings and personal information"
+                  >
+                    <Profile />
+                  </Layout>
+                }
+              />
+            </Route>
           </Route>
 
-          {/* Hosting Admin & Super Admin Routes */}
+          {/* Guest Access - Should show "user doesn't exist" error */}
+
+          <Route path="/auth/sign-in" element={<SignIn />} />
+
+          <Route path="/auth/forgot-password" element={<ForgotPassword />} />
 
           <Route
-            element={<RoleGuard roles={["hosting_admin", "super_admin"]} />}
-          >
-            <Route
-              path="/notifications"
-              element={
-                <Layout
-                  title="Notifications"
-                  description="Stay updated with your latest alerts and messages"
-                >
-                  <Notifications />
-                </Layout>
-              }
-            />
-          </Route>
-
-          {/* All Authenticated Users Routes */}
+            path="/auth/reset-password/:token"
+            element={<ResetPassword />}
+          />
 
           <Route
+            path="/auth/email-verification"
+            element={<EmailVerification />}
+          />
+
+          {/* 403 Unauthorized Page */}
+
+          <Route
+            path="/403"
             element={
-              <RoleGuard
-                roles={[
-                  "guest",
-
-                  "hostel_staff",
-
-                  "service_provider",
-
-                  "hosting_admin",
-
-                  "super_admin",
-                ]}
+              <Unauthorized
+                message="You don't have permission to access this resource. Contact your administrator if you believe this is an error."
+                showBackButton={true}
               />
             }
-          >
-            <Route
-              path="/profile"
-              element={
-                <Layout
-                  title="Profile"
-                  description="Manage your account settings and personal information"
-                >
-                  <Profile />
-                </Layout>
-              }
-            />
-          </Route>
-        </Route>
+          />
 
-        {/* Guest Access - Should show "user doesn't exist" error */}
+          {/* 404 Not Found */}
 
-        <Route path="/auth/sign-in" element={<SignIn />} />
-
-        <Route path="/auth/forgot-password" element={<ForgotPassword />} />
-
-        <Route path="/auth/reset-password/:token" element={<ResetPassword />} />
-
-        <Route
-          path="/auth/email-verification"
-          element={<EmailVerification />}
-        />
-
-        {/* 403 Unauthorized Page */}
-
-        <Route
-          path="/403"
-          element={
-            <Unauthorized
-              message="You don't have permission to access this resource. Contact your administrator if you believe this is an error."
-              showBackButton={true}
-            />
-          }
-        />
-
-        {/* 404 Not Found */}
-
-        <Route path="/*" element={<NotFound />} />
-      </Routes>
-    </AuthProvider>
+          <Route path="/*" element={<NotFound />} />
+        </Routes>
+      </AuthProvider>
+    </LoadingProvider>
   );
 }
 
