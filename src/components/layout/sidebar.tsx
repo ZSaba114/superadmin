@@ -15,6 +15,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { logout } from "@/store/authRequests";
 
+const LOGO_URL = import.meta.env.VITE_LOGO_URL;
+
 const navItems = [
   {
     title: "Dashboard",
@@ -66,21 +68,33 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
   return (
     <aside className="w-60 bg-card lg:bg-transparent flex flex-col relative z-10 h-full border-r border-border lg:border-0">
       {/* Brand Header */}
-      <div className="p-6 pb-0 relative z-10 flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-foreground font-display">
-          GuestClic Dashboard
-        </h1>
+      <div className="relative z-10">
         {/* Close button for mobile */}
         {onClose && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onClose}
-            className="lg:hidden p-1 text-muted-foreground hover:text-foreground hover:bg-muted"
-          >
-            <X className="h-5 w-5" />
-          </Button>
+          <div className="flex justify-end mb-4">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onClose}
+              className="lg:hidden p-1 text-muted-foreground hover:text-foreground hover:bg-muted"
+            >
+              <X className="h-5 w-5" />
+            </Button>
+          </div>
         )}
+        <div className="flex justify-center">
+          <div className="max-w-md">
+            <img
+              src={LOGO_URL}
+              alt="GuestClic Logo"
+              className="mx-auto object-contain"
+              style={{ height: "75px", width: "auto", maxWidth: "100%" }}
+            />
+            <h1 className="text-lg font-semibold text-foreground font-display text-center">
+              GuestClic Dashboard
+            </h1>
+          </div>
+        </div>
       </div>
 
       {/* Navigation */}

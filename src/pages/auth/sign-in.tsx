@@ -31,6 +31,7 @@ export default function SignIn() {
   const emailInputRef = useRef<HTMLInputElement>(null);
   const passwordInputRef = useRef<HTMLInputElement>(null);
   const submitButtonRef = useRef<HTMLButtonElement>(null);
+  const LOGO_URL = import.meta.env.VITE_LOGOPLUSTEXT_URL; // Direct image URL that won't be proxied
 
   // Redirect if already authenticated on mount or when auth state changes
   useEffect(() => {
@@ -157,198 +158,226 @@ export default function SignIn() {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-background py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        <Card className="shadow-guestclic-lg border-border">
-          <CardHeader className="text-center space-y-2">
-            <CardTitle className="text-3xl font-bold font-display text-foreground">
-              Sign In
-            </CardTitle>
-            <p className="text-sm text-muted-foreground font-body">
-              Welcome back! Please sign in to your account
-            </p>
-          </CardHeader>
+    <div className="flex h-screen">
+      {/* Left Pane - Logo and Branding */}
+      <div className="hidden lg:flex items-center justify-center flex-1 bg-white">
+        <div className="max-w-md text-center">
+          <img
+            src={LOGO_URL}
+            alt="GuestClic Logo"
+            className="mx-auto mb-8 object-contain"
+            style={{ height: "400px", width: "auto", maxWidth: "100%" }}
+          />
+          <h2 className="text-2xl font-bold text-gray-800 mb-4">
+            Welcome to GuestClic
+          </h2>
+          <p className="text-gray-600">
+            Your comprehensive hospitality management solution
+          </p>
+        </div>
+      </div>
 
-          <CardContent className="space-y-6">
-            {/* Success Display */}
-            {success && (
-              <div
-                className="bg-success-50 border border-success-200 text-success-700 px-4 py-3 rounded-lg"
-                role="status"
-                aria-live="polite"
-              >
-                {success}
-              </div>
-            )}
-
-            {/* Error Display */}
-            {error && (
-              <div
-                className="bg-error-50 border border-error-200 text-error-700 px-4 py-3 rounded-lg"
-                role="alert"
-                aria-live="polite"
-                id="form-error"
-              >
-                {error}
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-              <div className="space-y-2">
-                <Label
-                  htmlFor="email"
-                  className="text-sm font-medium text-foreground font-body"
-                >
-                  Email <span aria-hidden="true">*</span>
-                </Label>
-                <Input
-                  ref={emailInputRef}
-                  id="email"
-                  name="email"
-                  type="text"
-                  value={formData.email}
-                  onChange={(e) => {
-                    setFormData({ ...formData, email: e.target.value });
-                    if (errors.email) {
-                      setErrors({ ...errors, email: "" });
-                    }
-                  }}
-                  className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 ${
-                    errors.email
-                      ? "border-red-500 focus:ring-red-500 focus:border-red-500"
-                      : "border-gray-300"
-                  }`}
-                  placeholder="your@email.com"
-                  aria-required="true"
-                  aria-describedby={errors.email ? "email-error" : undefined}
-                  aria-invalid={errors.email ? "true" : "false"}
-                  autoComplete="email"
+      {/* Right Pane - Sign In Form */}
+      <div className="w-full bg-background lg:w-1/2 flex items-center justify-center p-8">
+        <div className="max-w-md w-full">
+          <Card className="shadow-guestclic-lg border-border">
+            <CardHeader className="text-center space-y-2">
+              <div className="lg:hidden">
+                <img
+                  src={LOGO_URL}
+                  alt="GuestClic Logo"
+                  className="h-12 w-auto mx-auto mb-4"
                 />
-                {errors.email && (
-                  <p
-                    id="email-error"
-                    className="mt-1 text-sm text-error-600 font-body"
-                    role="alert"
-                  >
-                    {errors.email}
-                  </p>
-                )}
               </div>
+              <CardTitle className="text-3xl font-bold font-display text-foreground">
+                Sign In
+              </CardTitle>
+              <p className="text-sm text-muted-foreground font-body">
+                Welcome back! Please sign in to your account
+              </p>
+            </CardHeader>
 
-              <div className="space-y-2">
-                <Label
-                  htmlFor="password"
-                  className="text-sm font-medium text-muted-foreground font-body"
+            <CardContent className="space-y-6">
+              {/* Success Display */}
+              {success && (
+                <div
+                  className="bg-success-50 border border-success-200 text-success-700 px-4 py-3 rounded-lg"
+                  role="status"
+                  aria-live="polite"
                 >
-                  Password <span aria-hidden="true">*</span>
-                </Label>
-                <div className="relative">
+                  {success}
+                </div>
+              )}
+
+              {/* Error Display */}
+              {error && (
+                <div
+                  className="bg-error-50 border border-error-200 text-error-700 px-4 py-3 rounded-lg"
+                  role="alert"
+                  aria-live="polite"
+                  id="form-error"
+                >
+                  {error}
+                </div>
+              )}
+
+              <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="email"
+                    className="text-sm font-medium text-foreground font-body"
+                  >
+                    Email <span aria-hidden="true">*</span>
+                  </Label>
                   <Input
-                    ref={passwordInputRef}
-                    id="password"
-                    name="password"
-                    type={showPassword ? "text" : "password"}
-                    value={formData.password}
+                    ref={emailInputRef}
+                    id="email"
+                    name="email"
+                    type="text"
+                    value={formData.email}
                     onChange={(e) => {
-                      setFormData({ ...formData, password: e.target.value });
-                      if (errors.password) {
-                        setErrors({ ...errors, password: "" });
+                      setFormData({ ...formData, email: e.target.value });
+                      if (errors.email) {
+                        setErrors({ ...errors, email: "" });
                       }
                     }}
-                    className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 pr-12 ${
-                      errors.password
-                        ? "border-error-500 focus:ring-error-500 focus:border-error-500"
-                        : "border-border"
+                    className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 ${
+                      errors.email
+                        ? "border-red-500 focus:ring-red-500 focus:border-red-500"
+                        : "border-gray-300"
                     }`}
-                    placeholder="•••••••"
+                    placeholder="your@email.com"
                     aria-required="true"
-                    aria-describedby={
-                      errors.password ? "password-error" : "password-toggle"
-                    }
-                    aria-invalid={errors.password ? "true" : "false"}
-                    autoComplete="current-password"
+                    aria-describedby={errors.email ? "email-error" : undefined}
+                    aria-invalid={errors.email ? "true" : "false"}
+                    autoComplete="email"
                   />
+                  {errors.email && (
+                    <p
+                      id="email-error"
+                      className="mt-1 text-sm text-error-600 font-body"
+                      role="alert"
+                    >
+                      {errors.email}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="password"
+                    className="text-sm font-medium text-muted-foreground font-body"
+                  >
+                    Password <span aria-hidden="true">*</span>
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      ref={passwordInputRef}
+                      id="password"
+                      name="password"
+                      type={showPassword ? "text" : "password"}
+                      value={formData.password}
+                      onChange={(e) => {
+                        setFormData({ ...formData, password: e.target.value });
+                        if (errors.password) {
+                          setErrors({ ...errors, password: "" });
+                        }
+                      }}
+                      className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 pr-12 ${
+                        errors.password
+                          ? "border-error-500 focus:ring-error-500 focus:border-error-500"
+                          : "border-border"
+                      }`}
+                      placeholder="•••••••"
+                      aria-required="true"
+                      aria-describedby={
+                        errors.password ? "password-error" : "password-toggle"
+                      }
+                      aria-invalid={errors.password ? "true" : "false"}
+                      autoComplete="current-password"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="absolute right-2 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0 border-border hover:bg-muted"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
+                      aria-pressed={showPassword}
+                      id="password-toggle"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4 text-muted-foreground" />
+                      ) : (
+                        <Eye className="h-4 w-4 text-muted-foreground" />
+                      )}
+                    </Button>
+                  </div>
+                  {errors.password && (
+                    <p
+                      id="password-error"
+                      className="mt-1 text-sm text-error-600 font-body"
+                      role="alert"
+                    >
+                      {errors.password}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="remember-me"
+                      checked={formData.rememberMe}
+                      onCheckedChange={(checked) => {
+                        console.log(
+                          "📝 FRONTEND: Remember me checkbox changed - new value:",
+                          checked,
+                        );
+                        setFormData({
+                          ...formData,
+                          rememberMe: checked as boolean,
+                        });
+                      }}
+                    />
+                    <Label
+                      htmlFor="remember-me"
+                      className="text-sm text-foreground cursor-pointer font-body"
+                    >
+                      Remember me
+                    </Label>
+                  </div>
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="absolute right-2 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0 border-border hover:bg-muted"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label={
-                      showPassword ? "Hide password" : "Show password"
-                    }
-                    aria-pressed={showPassword}
-                    id="password-toggle"
+                    onClick={() => navigate("/auth/forgot-password")}
+                    aria-label="Forgot password? Go to password reset page"
+                    className="text-accent hover:text-muted-foreground font-body"
                   >
-                    {showPassword ? (
-                      <EyeOff className="h-4 w-4 text-muted-foreground" />
-                    ) : (
-                      <Eye className="h-4 w-4 text-muted-foreground" />
-                    )}
+                    Forgot password?
                   </Button>
                 </div>
-                {errors.password && (
-                  <p
-                    id="password-error"
-                    className="mt-1 text-sm text-error-600 font-body"
-                    role="alert"
-                  >
-                    {errors.password}
-                  </p>
-                )}
-              </div>
-
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="remember-me"
-                    checked={formData.rememberMe}
-                    onCheckedChange={(checked) => {
-                      console.log(
-                        "📝 FRONTEND: Remember me checkbox changed - new value:",
-                        checked,
-                      );
-                      setFormData({
-                        ...formData,
-                        rememberMe: checked as boolean,
-                      });
-                    }}
-                  />
-                  <Label
-                    htmlFor="remember-me"
-                    className="text-sm text-foreground cursor-pointer font-body"
-                  >
-                    Remember me
-                  </Label>
-                </div>
+                <ReCAPTCHA
+                  sitekey={recaptchaSiteKey}
+                  onChange={(value) => setRecaptchaToken(value)}
+                />
                 <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => navigate("/auth/forgot-password")}
-                  aria-label="Forgot password? Go to password reset page"
-                  className="text-accent hover:text-muted-foreground font-body"
+                  ref={submitButtonRef}
+                  type="submit"
+                  className="w-full btn-primary font-body"
+                  disabled={isLoading}
+                  /*disabled={isLoading || !recaptchaToken}*/
+                  aria-describedby={error ? "form-error" : undefined}
                 >
-                  Forgot password?
+                  {isLoading ? "Signing in..." : "Sign In"}
                 </Button>
-              </div>
-              <ReCAPTCHA
-                sitekey={recaptchaSiteKey}
-                onChange={(value) => setRecaptchaToken(value)}
-              />
-              <Button
-                ref={submitButtonRef}
-                type="submit"
-                className="w-full btn-primary font-body"
-                disabled={isLoading}
-                /*disabled={isLoading || !recaptchaToken}*/
-                aria-describedby={error ? "form-error" : undefined}
-              >
-                {isLoading ? "Signing in..." : "Sign In"}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );
