@@ -36,25 +36,20 @@ export default function SignIn() {
   // Redirect if already authenticated on mount or when auth state changes
   useEffect(() => {
     if (isAuthenticated && user) {
-      // Check if user is guest - block access
-      if (user.role === "guest") {
+      // Only allow super_admin to access this frontend
+      if (user.role !== "super_admin") {
         setError(
-          "User doesn't exist. This account type cannot access the admin panel.",
+          "Access denied. This admin panel is for super administrators only.",
         );
+        // Logout the user immediately
+        setTimeout(() => {
+          window.location.href = "/auth/sign-in";
+        }, 3000);
         return;
       }
 
-      // Redirect based on role
-      if (user.role === "super_admin") {
-        navigate("/", { replace: true });
-      } else if (user.role === "hosting_admin") {
-        navigate("/profile", { replace: true }); // Limited access
-      } else if (
-        user.role === "hostel_staff" ||
-        user.role === "service_provider"
-      ) {
-        navigate("/profile", { replace: true }); // Limited access
-      }
+      // Redirect super admin to dashboard
+      navigate("/", { replace: true });
     }
   }, [isAuthenticated, user, navigate]);
 
@@ -65,6 +60,8 @@ export default function SignIn() {
       // Clear the message after 5 seconds
       const timer = setTimeout(() => {
         setSuccess("");
+        // Clear location state to prevent message from reappearing
+        window.history.replaceState({}, document.title);
       }, 5000);
       return () => clearTimeout(timer);
     }
@@ -124,14 +121,37 @@ export default function SignIn() {
     }
 
     try {
-      await login(formData.email, formData.password, formData.rememberMe);
+      const loginResult = await login(
+        formData.email,
+        formData.password,
+        formData.rememberMe,
+      );
       console.log(
         "✅ FRONTEND: Login completed successfully - rememberMe was:",
         formData.rememberMe,
       );
+      console.log("🔍 DEBUG: Login result:", loginResult);
+      console.log("🔍 DEBUG: User role:", loginResult?.user?.role);
 
-      // Login successful - useEffect will handle redirect based on role
-      // No need to manually navigate here
+      // Check user role from login response
+      if (
+        loginResult &&
+        loginResult.user &&
+        loginResult.user.role !== "super_admin"
+      ) {
+        console.log("🚫 DEBUG: Role check failed - denying access");
+        setError(
+          "Access denied. This admin panel is for super administrators only.",
+        );
+        // Logout the user immediately by clearing any stored data
+        setTimeout(() => {
+          window.location.href = "/auth/sign-in";
+        }, 2000);
+        return;
+      }
+
+      console.log("✅ DEBUG: Role check passed - allowing access");
+      // Login successful and user is super admin - useEffect will handle redirect
     } catch (err: any) {
       console.log(
         "❌ FRONTEND: Login failed - rememberMe was:",
@@ -141,10 +161,26 @@ export default function SignIn() {
       const errorMessage =
         err.response?.data?.message || "Login failed. Please try again.";
 
+      // Check if the error is due to being a non-super admin (403 status)
+      if (
+        err.response?.status === 403 ||
+        errorMessage.includes("Access denied") ||
+        errorMessage.includes("super administrator")
+      ) {
+        console.log("🚫 DEBUG: 403 Access denied - non-super admin blocked");
+        setError(
+          "Access denied. This admin panel is for super administrators only.",
+        );
+        return;
+      }
+
       // Check if the error is due to unverified email
       if (errorMessage === "Email not verified, please check your email") {
-        // Store email for verification page and redirect
-        localStorage.setItem("pendingVerificationEmail", formData.email);
+        console.log(
+          "🔍 DEBUG: Email not verified, redirecting to verification...",
+        );
+
+        // Navigate to verification page (user will re-login after verification)
         navigate("/auth/email-verification", {
           state: { email: formData.email },
         });
@@ -169,10 +205,10 @@ export default function SignIn() {
             style={{ height: "400px", width: "auto", maxWidth: "100%" }}
           />
           <h2 className="text-2xl font-bold text-gray-800 mb-4">
-            Welcome to GuestClic
+            GuestClic Super Admin Panel
           </h2>
           <p className="text-gray-600">
-            Your comprehensive hospitality management solution
+            Complete administrative control and system management
           </p>
         </div>
       </div>
@@ -193,7 +229,7 @@ export default function SignIn() {
                 Sign In
               </CardTitle>
               <p className="text-sm text-muted-foreground font-body">
-                Welcome back! Please sign in to your account
+                Welcome back! Please sign in to your super administrator account
               </p>
             </CardHeader>
 
@@ -368,8 +404,7 @@ export default function SignIn() {
                   ref={submitButtonRef}
                   type="submit"
                   className="w-full btn-primary font-body"
-                  disabled={isLoading}
-                  /*disabled={isLoading || !recaptchaToken}*/
+                  disabled={isLoading || !recaptchaToken}
                   aria-describedby={error ? "form-error" : undefined}
                 >
                   {isLoading ? "Signing in..." : "Sign In"}

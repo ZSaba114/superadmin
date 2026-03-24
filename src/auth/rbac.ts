@@ -1,5 +1,10 @@
-// Role-based access control constants and utilities
-export type UserRole = "super_admin" | "hosting_admin" | "service_provider" | "hostel_staff" | "guest";
+// Role-based access control constants and utilities - Super Admin Only
+export type UserRole =
+  | "super_admin"
+  | "hosting_admin"
+  | "service_provider"
+  | "hostel_staff"
+  | "guest";
 
 export const ROLE_HIERARCHY: Record<UserRole, number> = {
   guest: 0,
@@ -7,49 +12,6 @@ export const ROLE_HIERARCHY: Record<UserRole, number> = {
   service_provider: 2,
   hosting_admin: 3,
   super_admin: 4,
-};
-
-export const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
-  guest: [
-    "view:profile",
-    "view:own_bookings",
-    "create:booking",
-    "update:own_profile",
-  ],
-  hostel_staff: [
-    "view:profile",
-    "view:own_bookings",
-    "create:booking",
-    "update:own_profile",
-    "view:bookings",
-    "manage:check_in",
-    "manage:check_out",
-    "view:guest_info",
-  ],
-  service_provider: [
-    "view:profile",
-    "view:own_bookings",
-    "create:booking",
-    "update:own_profile",
-    "view:bookings",
-    "manage:services",
-    "view:service_reports",
-  ],
-  hosting_admin: [
-    "view:profile",
-    "view:own_bookings",
-    "create:booking",
-    "update:own_profile",
-    "view:bookings",
-    "manage:bookings",
-    "manage:users",
-    "view:reports",
-    "manage:settings",
-    "view:analytics",
-  ],
-  super_admin: [
-    "*", // All permissions
-  ],
 };
 
 export const ROLE_DISPLAY_NAMES: Record<UserRole, string> = {
@@ -60,14 +22,18 @@ export const ROLE_DISPLAY_NAMES: Record<UserRole, string> = {
   super_admin: "Super Admin",
 };
 
-export const hasPermission = (userRole: UserRole, permission: string): boolean => {
-  if (userRole === "super_admin") return true; // Super admin has all permissions
-  
-  const permissions = ROLE_PERMISSIONS[userRole];
-  return permissions.includes("*") || permissions.includes(permission);
+// Simplified for super admin frontend - super admin has all permissions
+export const hasPermission = (
+  _userRole: UserRole,
+  _permission: string,
+): boolean => {
+  return true; // Super admin frontend only allows super admins who have all permissions
 };
 
-export const canAccessRole = (userRole: UserRole, requiredRole: UserRole): boolean => {
+export const canAccessRole = (
+  userRole: UserRole,
+  requiredRole: UserRole,
+): boolean => {
   return ROLE_HIERARCHY[userRole] >= ROLE_HIERARCHY[requiredRole];
 };
 

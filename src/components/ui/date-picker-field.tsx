@@ -103,6 +103,9 @@ export interface DatePickerFieldProps {
   error?: string;
   containerClassName?: string;
   usePortal?: boolean;
+  // Positioning configuration
+  calendarOffset?: number; // pixels gap between input and calendar
+  forcePosition?: "top" | "bottom" | "auto"; // force specific position
 }
 
 export interface DatePickerFieldRef {
@@ -142,6 +145,8 @@ const DatePickerField = forwardRef<DatePickerFieldRef, DatePickerFieldProps>(
       error,
       containerClassName = "",
       usePortal = false,
+      calendarOffset = 8, // default 8px gap
+      forcePosition = "auto", // default auto positioning
     },
     ref,
   ) => {
@@ -171,8 +176,20 @@ const DatePickerField = forwardRef<DatePickerFieldRef, DatePickerFieldProps>(
       const rect = wrapperRef.current.getBoundingClientRect();
       const calendarHeight = 360;
       const spaceBelow = window.innerHeight - rect.bottom;
-      const placeAbove =
-        spaceBelow < calendarHeight + 8 && rect.top > calendarHeight + 8;
+      const spaceAbove = rect.top;
+
+      let placeAbove: boolean;
+
+      if (forcePosition === "top") {
+        placeAbove = true;
+      } else if (forcePosition === "bottom") {
+        placeAbove = false;
+      } else {
+        // Auto positioning (original logic)
+        placeAbove =
+          spaceBelow < calendarHeight + calendarOffset &&
+          spaceAbove > calendarHeight + calendarOffset;
+      }
 
       setPortalStyle({
         position: "fixed",
@@ -181,8 +198,8 @@ const DatePickerField = forwardRef<DatePickerFieldRef, DatePickerFieldProps>(
         width: rect.width,
         pointerEvents: "auto",
         ...(placeAbove
-          ? { bottom: window.innerHeight - rect.top + 8 }
-          : { top: rect.bottom + 8 }),
+          ? { bottom: window.innerHeight - rect.top + calendarOffset }
+          : { top: rect.bottom + calendarOffset }),
       });
     };
 
@@ -229,33 +246,58 @@ const DatePickerField = forwardRef<DatePickerFieldRef, DatePickerFieldProps>(
       border: "border border-gray-200",
       shadow: "shadow-lg",
       rounded: "rounded-lg",
+      container: "relative",
       header:
         "flex items-center justify-between px-4 py-3 border-b border-gray-100",
+      headerTitle: "text-lg font-semibold text-gray-900",
+      headerButton: "p-1 rounded-md hover:bg-gray-100",
+      headerButtonHover: "hover:bg-gray-100",
+      headerButtonDisabled: "text-gray-300 cursor-not-allowed",
       prevIcon: "text-gray-600",
       nextIcon: "text-gray-600",
       iconHover: "hover:text-primary-500",
       iconDisabled: "text-gray-300",
+      grid: "grid grid-cols-7 gap-1",
       weekDays: "text-center text-xs font-medium text-gray-500 py-2",
+      weekDayText: "text-xs",
+      dayCell: "relative p-1 text-center cursor-pointer",
+      dayText: "text-sm",
       dayHover: "hover:bg-primary-50 hover:text-primary-700",
-      daySelected: "bg-primary-500 text-white hover:bg-primary-600",
-      dayToday: "bg-primary-100 text-primary-700 font-semibold",
+      daySelected: "bg-primary-500 text-white hover:bg-primary-600 rounded-lg",
+      dayToday: "bg-primary-100 text-primary-700 font-semibold rounded-lg",
       dayDisabled: "text-gray-300 cursor-not-allowed line-through",
+      dayInRange: "bg-primary-50 text-primary-700",
+      monthCell: "p-2 text-center cursor-pointer rounded-lg",
+      monthText: "text-sm font-medium",
       monthHover: "hover:bg-gray-100",
       monthSelected: "bg-primary-500 text-white",
+      yearCell: "p-2 text-center cursor-pointer rounded-lg",
+      yearText: "text-sm font-medium",
       yearHover: "hover:bg-gray-100",
       yearSelected: "bg-primary-500 text-white",
       todayBtn:
         "px-3 py-1 text-sm font-medium rounded-md transition-colors duration-150",
+      todayBtnHover: "hover:bg-primary-600",
+      todayBtnDisabled: "opacity-50 cursor-not-allowed",
       clearBtn:
         "px-3 py-1 text-sm text-gray-500 hover:text-red-500 transition-colors duration-150",
+      clearBtnHover: "hover:text-red-500",
+      clearBtnDisabled: "opacity-50 cursor-not-allowed",
       text: "text-gray-700",
+      textPrimary: "text-gray-900",
+      textSecondary: "text-gray-600",
       textDisabled: "text-gray-300",
+      font: "font-sans",
+      fontSize: "text-sm",
+      transition: "transition-colors",
+      transitionDuration: "duration-150",
     };
 
     const mergedTheme = { ...defaultTheme, ...theme };
 
     const datepickerTheme = {
       background: `${mergedTheme.background} ${mergedTheme.border} ${mergedTheme.shadow} ${mergedTheme.rounded}`,
+      container: mergedTheme.container || "relative",
       todayBtn: showTodayButton
         ? `${mergedTheme.todayBtn || ""} bg-primary-500 text-white hover:bg-primary-600`
         : "",
@@ -266,6 +308,33 @@ const DatePickerField = forwardRef<DatePickerFieldRef, DatePickerFieldProps>(
       input: "",
       inputIcon: "",
       selected: mergedTheme.daySelected || "bg-primary-500 text-white",
+      // Grid layout for calendar
+      grid: mergedTheme.grid || "grid grid-cols-7 gap-1",
+      weekDays:
+        mergedTheme.weekDays ||
+        "text-center text-xs font-medium text-gray-500 py-2",
+      dayCell: mergedTheme.dayCell || "relative p-1 text-center cursor-pointer",
+      dayText: mergedTheme.dayText || "text-sm",
+      dayHover:
+        mergedTheme.dayHover || "hover:bg-primary-50 hover:text-primary-700",
+      daySelected:
+        mergedTheme.daySelected ||
+        "bg-primary-500 text-white hover:bg-primary-600 rounded-lg",
+      dayToday:
+        mergedTheme.dayToday ||
+        "bg-primary-100 text-primary-700 font-semibold rounded-lg",
+      dayDisabled:
+        mergedTheme.dayDisabled ||
+        "text-gray-300 cursor-not-allowed line-through",
+      header:
+        mergedTheme.header ||
+        "flex items-center justify-between px-4 py-3 border-b border-gray-100",
+      headerTitle:
+        mergedTheme.headerTitle || "text-lg font-semibold text-gray-900",
+      headerButton:
+        mergedTheme.headerButton || "p-1 rounded-md hover:bg-gray-100",
+      prevIcon: mergedTheme.prevIcon || "text-gray-600",
+      nextIcon: mergedTheme.nextIcon || "text-gray-600",
     };
 
     // ─── Icons ────────────────────────────────────────────────────────────────

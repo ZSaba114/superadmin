@@ -1,25 +1,5 @@
 import apiClient from "./apiClient";
 
-export const signup = async (
-  email: string,
-  password: string,
-  firstName: string,
-  lastName: string,
-) => {
-  try {
-    const response = await apiClient.post("/api/auth/signup", {
-      email,
-      password,
-      firstName,
-      lastName,
-    });
-    return response.data;
-  } catch (err: any) {
-    console.log("error", err.response?.data || err.message || err);
-    throw err;
-  }
-};
-
 export const login = async (
   email: string,
   password: string,
@@ -37,6 +17,7 @@ export const login = async (
       email,
       password,
       rememberMe,
+      frontendType: "super_admin", // Identify frontend type
     });
     console.log("✅ FRONTEND: Login successful - rememberMe was:", rememberMe);
     return response.data;
@@ -91,6 +72,7 @@ export const forgotPassword = async (email: string) => {
   try {
     const response = await apiClient.post("/api/auth/forgot-password", {
       email,
+      frontendType: "super_admin", // Identify frontend type for role validation
     });
     return response.data;
   } catch (err: any) {

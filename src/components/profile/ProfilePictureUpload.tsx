@@ -20,17 +20,20 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import {
   uploadProfilePicture,
+  uploadUserProfilePicture,
   deleteProfilePicture,
 } from "@/store/userRequests";
 
 interface ProfilePictureUploadProps {
   currentPhotoUrl?: string;
   onPhotoUpdate: (newPhotoUrl?: string) => void;
+  targetUserId?: string; // If provided, use admin API to upload for this user
 }
 
 export default function ProfilePictureUpload({
   currentPhotoUrl,
   onPhotoUpdate,
+  targetUserId,
 }: ProfilePictureUploadProps) {
   const [isUploading, setIsUploading] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -65,13 +68,22 @@ export default function ProfilePictureUpload({
 
     setIsUploading(true);
     try {
-      const response = await uploadProfilePicture(file);
+      let response;
+
+      // Use admin API if targetUserId is provided, otherwise use regular API
+      if (targetUserId) {
+        response = await uploadUserProfilePicture(targetUserId, file);
+      } else {
+        response = await uploadProfilePicture(file);
+      }
 
       if (response.success) {
         onPhotoUpdate(response.profilePhotoUrl);
         toast({
           title: "Success",
-          description: "Profile picture updated successfully!",
+          description: targetUserId
+            ? "User profile picture updated successfully!"
+            : "Profile picture updated successfully!",
         });
       } else {
         throw new Error(response.message || "Upload failed");

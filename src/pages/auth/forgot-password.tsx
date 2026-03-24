@@ -78,7 +78,8 @@ export default function ForgotPassword() {
               Forgot Password
             </CardTitle>
             <p className="text-sm text-muted-foreground font-body">
-              Enter your email address and we'll send you a reset link
+              Enter your super admin email address and we'll send you a reset
+              link
             </p>
           </CardHeader>
 
@@ -130,7 +131,7 @@ export default function ForgotPassword() {
                       ? "border-error-500 focus:ring-error-500 focus:border-error-500"
                       : "border-border"
                   }`}
-                  placeholder="your@email.com"
+                  placeholder="super.admin@yourcompany.com"
                   aria-required="true"
                   aria-describedby={errors.email ? "email-error" : undefined}
                   aria-invalid={errors.email ? "true" : "false"}

@@ -6,6 +6,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
 import PhoneInputField from "@/components/ui/phone-input-field";
@@ -190,6 +191,9 @@ export default function EditProfileModal({
               <User className="w-5 h-5" />
               Edit Profile
             </DialogTitle>
+            <DialogDescription>
+              Update your personal information and profile details
+            </DialogDescription>
           </DialogHeader>
 
           {/* Scrollable body — overflow is here, NOT on DialogContent */}

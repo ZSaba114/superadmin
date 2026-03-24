@@ -13,6 +13,19 @@ const buttonVariants = cva(
           "text-sm py-2 px-4 shadow-sm hover:shadow-md bg-primary hover:bg-primary-600 relative bg-gradient-to-b from-primary to-primary-600 border-primary-900 text-primary-foreground rounded-lg hover:bg-gradient-to-b hover:from-primary-600 hover:to-primary-600 hover:border-primary-900 after:absolute after:inset-0 after:rounded-[inherit] after:box-shadow after:shadow-[inset_0_1px_0px_rgba(255,255,255,0.25),inset_0_-2px_0px_rgba(0,0,0,0.35)] after:pointer-events-none",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+        danger: "bg-red-600 text-white hover:bg-red-700 border-red-700",
+        secondary_danger:
+          "text-red-600 hover:text-red-700 hover:bg-red-50 border-red-600",
+        success: "bg-green-600 text-white hover:bg-green-700 border-green-700",
+        secondary_success:
+          "text-green-600 hover:text-green-700 hover:bg-green-50 border-green-600",
+        warning:
+          "bg-yellow-600 text-white hover:bg-yellow-700 border-yellow-700",
+        secondary_warning:
+          "text-yellow-600 hover:text-yellow-700 hover:bg-yellow-50 border-yellow-600",
+        info: "bg-blue-600 text-white hover:bg-blue-700 border-blue-700",
+        secondary_info:
+          "text-blue-600 hover:text-blue-700 hover:bg-blue-50 border-blue-600",
         outline:
           "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
         secondary:

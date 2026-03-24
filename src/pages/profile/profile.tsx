@@ -1,35 +1,49 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Toaster } from "@/components/ui/toaster";
-import EditProfileModal from "@/components/profile/EditProfileModal";
-import ProfilePictureUpload from "@/components/profile/ProfilePictureUpload";
-import { useToast } from "@/hooks/use-toast";
 import {
-  Smartphone,
-  MessageCircle,
-  Settings,
-  Edit,
-  Facebook,
-  Twitter,
-  Instagram,
-  MapPin,
+  User,
   Mail,
   Phone,
-  User,
+  MapPin,
   Calendar,
+  Edit,
+  Settings,
+  MessageCircle,
+  Smartphone,
+  CheckCircle,
   Shield,
   AlertCircle,
   RefreshCw,
-  CheckCircle,
+  Facebook,
+  Twitter,
+  Instagram,
 } from "lucide-react";
-import type { SettingsState } from "@/lib/types";
+import { useToast } from "@/hooks/use-toast";
+import { Toaster } from "@/components/ui/toaster";
+import { useLocation } from "react-router-dom";
 import { useAuth } from "@/auth/AuthContext";
 import { getUserAccount, updateUserAccount } from "@/store/userRequests";
+import EditProfileModal from "@/components/profile/EditProfileModal";
+import ProfilePictureUpload from "@/components/profile/ProfilePictureUpload";
+import PhoneVerificationModal from "@/components/profile/PhoneVerificationModal";
+import { formatPhoneNumberForDisplay } from "@/utils/phoneUtils";
+
+interface SettingsState {
+  emailOnFollow: boolean;
+  emailOnReply: boolean;
+  emailOnMention: boolean;
+  newLaunches: boolean;
+  monthlyUpdates: boolean;
+  newsletter: boolean;
+  emailNotifications: boolean;
+  pushNotifications: boolean;
+  smsNotifications: boolean;
+}
 
 interface UserProfile {
   _id: string;
@@ -51,6 +65,7 @@ interface UserProfile {
     | "suspended";
   lastLogin?: Date;
   isVerified: boolean;
+  isPhoneVerified?: boolean;
   createdAt?: Date;
   updatedAt?: Date;
   social?: {
@@ -78,11 +93,14 @@ const EmptyState = ({ message }: { message: string }) => (
 
 export default function Profile() {
   const { user, isLoading: authLoading } = useAuth();
+  const location = useLocation();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [stats, setStats] = useState<ProfileStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isPhoneVerificationModalOpen, setIsPhoneVerificationModalOpen] =
+    useState(false);
   const { toast } = useToast();
 
   const [settings, setSettings] = useState<SettingsState>({
@@ -157,6 +175,15 @@ export default function Profile() {
     }
   }, [user, authLoading]);
 
+  // Check if we should open the edit modal (from profile completion modal)
+  useEffect(() => {
+    if (location.state?.openEditModal && profile) {
+      setIsEditModalOpen(true);
+      // Clear the state to prevent reopening on refresh
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state, profile]);
+
   const handleSettingChange = (key: keyof SettingsState) => {
     setSettings((prev) => ({ ...prev, [key]: !prev[key] }));
   };
@@ -173,6 +200,12 @@ export default function Profile() {
     dateOfBirth?: Date;
   }) => {
     try {
+      // Check if phone number is being changed
+      const isPhoneChanged =
+        updatedData.phoneNumber &&
+        profile?.phoneNumber &&
+        updatedData.phoneNumber !== profile.phoneNumber;
+
       // Convert Date to string for API call
       const apiData = {
         ...updatedData,
@@ -187,8 +220,17 @@ export default function Profile() {
 
         toast({
           title: "Profile Updated",
-          description: "Your profile has been successfully updated.",
+          description: isPhoneChanged
+            ? "Phone number updated. Please verify your new number."
+            : "Your profile has been successfully updated.",
         });
+
+        // If phone number changed, show verification prompt
+        if (isPhoneChanged && updatedData.phoneNumber) {
+          setTimeout(() => {
+            setIsPhoneVerificationModalOpen(true);
+          }, 1000);
+        }
 
         // Refresh profile data to get the latest from server
         await fetchProfileData();
@@ -207,6 +249,15 @@ export default function Profile() {
       });
       throw err;
     }
+  };
+
+  const handlePhoneVerificationSuccess = async () => {
+    // Refresh profile data to get the updated verification status
+    await fetchProfileData();
+  };
+
+  const handlePhoneVerificationModalClose = () => {
+    setIsPhoneVerificationModalOpen(false);
   };
 
   const handleProfilePhotoUpdate = async (newPhotoUrl?: string) => {
@@ -340,12 +391,14 @@ export default function Profile() {
     <div className="h-full overflow-y-auto p-6 custom-scrollbar">
       <div className="max-w-7xl mx-auto">
         {/* Profile Header */}
-        <div className="bg-stone-900 rounded-xl p-8 mb-6 relative overflow-hidden">
+        <div className="bg-stone-900 rounded-xl p-4 sm:p-6 lg:p-8 mb-6 relative overflow-hidden">
           <div className="relative z-10">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
+            {/* Mobile: Stack vertically, Tablet/Desktop: Horizontal layout */}
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+              {/* User Info Section */}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                 <div className="relative group">
-                  <Avatar className="w-20 h-20 border-2 border-white/20">
+                  <Avatar className="w-16 h-16 sm:w-20 sm:h-20 border-2 border-white/20">
                     <AvatarImage
                       src={profile.profilePhotoUrl}
                       alt={`${profile.firstName} ${profile.lastName}`}
@@ -364,14 +417,14 @@ export default function Profile() {
                     onPhotoUpdate={handleProfilePhotoUpdate}
                   />
                 </div>
-                <div className="ml-4">
-                  <div className="flex items-center gap-3 mb-1">
-                    <h2 className="text-2xl font-bold text-white">
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-1">
+                    <h2 className="text-xl sm:text-2xl font-bold text-white truncate">
                       {profile.firstName} {profile.lastName}
                     </h2>
                     {getStatusBadge(profile.status)}
                   </div>
-                  <p className="text-white/80 font-medium">
+                  <p className="text-white/80 font-medium text-sm sm:text-base">
                     {profile.role
                       ?.replace("_", " ")
                       .replace(/\b\w/g, (l) => l.toUpperCase()) ||
@@ -385,27 +438,33 @@ export default function Profile() {
                   )}
                 </div>
               </div>
-              <div className="flex space-x-3">
+
+              {/* Action Buttons */}
+              <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                 <Button
                   variant="secondary"
-                  className="bg-white/10 text-white hover:bg-white/20 hover:text-white border-0"
+                  className="bg-white/10 text-white hover:bg-white/20 hover:text-white border-0 flex-1 sm:flex-none"
                 >
                   <Smartphone className="mr-2 w-4 h-4" />
-                  App
+                  <span className="hidden sm:inline">App</span>
+                  <span className="sm:hidden">App</span>
                 </Button>
                 <Button
                   variant="secondary"
-                  className="bg-white/10 text-white hover:bg-white/20 hover:text-white border-0"
+                  className="bg-white/10 text-white hover:bg-white/20 hover:text-white border-0 flex-1 sm:flex-none"
                 >
                   <MessageCircle className="mr-2 w-4 h-4" />
-                  Message
+                  <span className="hidden sm:inline">Message</span>
+                  <span className="sm:hidden">Msg</span>
                 </Button>
                 <Button
+                  onClick={() => setIsEditModalOpen(true)}
                   variant="secondary"
-                  className="bg-white/10 text-white hover:bg-white/20 hover:text-white border-0"
+                  className="bg-white/10 text-white hover:bg-white/20 hover:text-white border-0 flex-1 sm:flex-none"
                 >
                   <Settings className="mr-2 w-4 h-4" />
-                  Settings
+                  <span className="hidden sm:inline">Settings</span>
+                  <span className="sm:hidden">Settings</span>
                 </Button>
               </div>
             </div>
@@ -539,12 +598,41 @@ export default function Profile() {
                   </p>
                 </div>
                 <div>
-                  <label className="text-sm font-normal text-stone-900 flex items-center">
-                    <Phone className="w-4 h-4 mr-1 text-stone-400" />
-                    Phone Number:
+                  <label className="text-sm font-normal text-stone-900 flex items-center justify-between">
+                    <div className="flex items-center">
+                      <Phone className="w-4 h-4 mr-1 text-stone-400" />
+                      Phone Number:
+                    </div>
+                    {profile.phoneNumber && (
+                      <div className="flex items-center gap-2">
+                        {profile.isPhoneVerified && (
+                          <Badge
+                            variant="secondary"
+                            className="text-xs bg-green-100 text-green-800"
+                          >
+                            <CheckCircle className="w-3 h-3 mr-1" />
+                            Verified
+                          </Badge>
+                        )}
+                        {!profile.isPhoneVerified && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              setIsPhoneVerificationModalOpen(true)
+                            }
+                            className="text-xs h-7 px-2"
+                          >
+                            Verify
+                          </Button>
+                        )}
+                      </div>
+                    )}
                   </label>
                   <p className="text-sm text-stone-600 mt-1">
-                    {profile.phoneNumber || (
+                    {profile.phoneNumber ? (
+                      formatPhoneNumberForDisplay(profile.phoneNumber)
+                    ) : (
                       <span className="text-stone-400 italic">
                         No phone number
                       </span>
@@ -786,6 +874,12 @@ export default function Profile() {
         onClose={() => setIsEditModalOpen(false)}
         profile={profile}
         onUpdate={handleUpdateProfile}
+      />
+      <PhoneVerificationModal
+        isOpen={isPhoneVerificationModalOpen}
+        onClose={handlePhoneVerificationModalClose}
+        phoneNumber={profile?.phoneNumber || ""}
+        onVerificationSuccess={handlePhoneVerificationSuccess}
       />
       <Toaster />
     </div>

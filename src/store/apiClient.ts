@@ -4,8 +4,7 @@ import { refreshAccessToken } from "./authRequests";
 let isRefreshing = false;
 let failedQueue: Array<{ resolve: Function; reject: Function }> = [];
 
-const API_BASE_URL =
-  import.meta.env.MODE === "development" ? "http://localhost:5000" : "";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "";
 
 const processQueue = (error: unknown) => {
   failedQueue.forEach(({ resolve, reject }) =>

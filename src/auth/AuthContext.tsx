@@ -11,11 +11,7 @@ import {
   login as loginRequest,
   logout as logoutRequest,
 } from "../store/authRequests";
-import {
-  UserRole,
-  hasPermission as hasRolePermission,
-  canAccessRole as canAccessUserRole,
-} from "./rbac";
+import { UserRole } from "./rbac";
 
 interface User {
   id: string;
@@ -34,11 +30,9 @@ interface AuthContextProps {
     email: string,
     password: string,
     rememberMe?: boolean,
-  ) => Promise<void>;
+  ) => Promise<{ user: User; success: boolean; message: string }>;
   logout: () => Promise<void>;
   hasRole: (roles: UserRole[]) => boolean;
-  hasPermission: (permission: string) => boolean;
-  canAccessRole: (requiredRole: UserRole) => boolean;
 }
 
 const AuthContext = createContext<AuthContextProps | undefined>(undefined);
@@ -55,7 +49,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
         // ✅ use checkAuth — already exists in your authRequests.ts
         // browser sends httpOnly cookie automatically, server validates it
         const data = await checkAuth();
-        setUser(data.user);
+        // Map _id to id for consistency
+        const user = data.user ? { ...data.user, id: data.user._id } : null;
+        setUser(user);
       } catch {
         // 401 = not authenticated, perfectly normal
         setUser(null);
@@ -69,7 +65,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   const login = useCallback(
     async (email: string, password: string, rememberMe?: boolean) => {
       const data = await loginRequest(email, password, rememberMe);
-      setUser(data.user); // server sets httpOnly cookie, we just store the user object
+      // Map _id to id for consistency
+      const user = data.user ? { ...data.user, id: data.user._id } : null;
+      setUser(user); // server sets httpOnly cookie, we just store the user object
+
+      return { ...data, user }; // Return the data for role checking
     },
     [],
   );
@@ -87,22 +87,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
     [user],
   );
 
-  const hasPermission = useCallback(
-    (permission: string) => {
-      if (!user) return false;
-      return hasRolePermission(user.role, permission);
-    },
-    [user],
-  );
-
-  const canAccessRole = useCallback(
-    (requiredRole: UserRole) => {
-      if (!user) return false;
-      return canAccessUserRole(user.role, requiredRole);
-    },
-    [user],
-  );
-
   return (
     <AuthContext.Provider
       value={{
@@ -112,8 +96,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
         login,
         logout,
         hasRole,
-        hasPermission,
-        canAccessRole,
       }}
     >
       {children}

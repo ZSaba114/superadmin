@@ -22,9 +22,21 @@ import { useState } from "react";
 
 import Dashboard from "@/pages/dashboard";
 
-import Profile from "@/pages/profile";
+import Profile from "@/pages/profile/profile";
 
 import Tables from "@/pages/tables";
+
+import Users from "@/pages/users/usersList";
+
+import UserDetails from "@/pages/users/userDetails";
+
+import ArchivedUsers from "@/pages/archive/users/archivedUsersList";
+
+import ArchivedUserDetails from "@/pages/archive/users/archivedUserDetails";
+
+import AdminRequests from "@/pages/requests/organisationRequestsList";
+
+import AdminRequestDetails from "@/pages/requests/organisationRequestDetails";
 
 import Notifications from "@/pages/notifications";
 
@@ -85,11 +97,19 @@ function Layout({
       <div
         className={`
 
+
+
         fixed lg:static inset-y-0 left-0 z-50 lg:z-10
+
+
 
         transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0
 
+
+
         transition-transform duration-300 ease-in-out
+
+
 
       `}
       >
@@ -98,6 +118,7 @@ function Layout({
 
       <main className="flex-1 overflow-y-auto relative z-10 flex flex-col">
         {/* TopBar with mobile burger menu */}
+
         <TopBar onMenuClick={() => setSidebarOpen(true)} />
 
         <Card className="flex-1 border-border bg-card relative z-20 m-3 lg:m-6 mt-0 shadow-guestclic">
@@ -138,6 +159,7 @@ function Router() {
     <LoadingProvider>
       <AuthProvider>
         <GlobalLoader />
+
         <Routes>
           {/* Protected Routes */}
 
@@ -174,6 +196,82 @@ function Router() {
                     description="Manage your billing, plans, and subscription settings"
                   >
                     <Subscriptions />
+                  </Layout>
+                }
+              />
+            </Route>
+
+            {/* Super Admin Only Routes */}
+
+            <Route element={<RoleGuard roles={["super_admin"]} />}>
+              <Route
+                path="/organisation-requests"
+                element={
+                  <Layout
+                    title="Organisation Requests"
+                    description="Manage and review organisation access requests"
+                  >
+                    <AdminRequests />
+                  </Layout>
+                }
+              />
+
+              <Route
+                path="/organisation-requests/:requestId"
+                element={
+                  <Layout
+                    title="Request Details"
+                    description="View and manage organisation request details"
+                  >
+                    <AdminRequestDetails />
+                  </Layout>
+                }
+              />
+
+              <Route
+                path="/users"
+                element={
+                  <Layout
+                    title="Users"
+                    description="Manage and view all system users"
+                  >
+                    <Users />
+                  </Layout>
+                }
+              />
+
+              <Route
+                path="/users/:userId"
+                element={
+                  <Layout
+                    title="User Details"
+                    description="View and manage user information"
+                  >
+                    <UserDetails />
+                  </Layout>
+                }
+              />
+
+              <Route
+                path="/archive/users"
+                element={
+                  <Layout
+                    title="Archived Users"
+                    description="View and manage archived users"
+                  >
+                    <ArchivedUsers />
+                  </Layout>
+                }
+              />
+
+              <Route
+                path="/archive/users/:userId"
+                element={
+                  <Layout
+                    title="Archived User Details"
+                    description="View and manage archived user information"
+                  >
+                    <ArchivedUserDetails />
                   </Layout>
                 }
               />

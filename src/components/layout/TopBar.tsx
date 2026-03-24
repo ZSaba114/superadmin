@@ -1,10 +1,12 @@
 // components/TopBar.tsx
 import { useState, useRef, useEffect } from "react";
-import { Bell, Search, Eye, Menu } from "lucide-react";
+import { Bell, Eye, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { SearchBar } from "@/components/ui/searchbar";
 import { useAuth } from "@/auth/AuthContext";
 import { useNavigate } from "react-router-dom";
+import { logout } from "@/store/authRequests";
 
 interface Notification {
   id: string;
@@ -28,8 +30,6 @@ export function TopBar({
   const navigate = useNavigate();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchFocused, setSearchFocused] = useState(false);
 
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
@@ -47,9 +47,12 @@ export function TopBar({
   };
 
   const handleLogout = async () => {
-    const { logout } = useAuth();
-    await logout();
-    setShowProfile(false);
+    try {
+      await logout();
+      window.location.href = "/auth/sign-in";
+    } catch (error) {
+      console.error("Logout failed:", error);
+    }
   };
 
   useEffect(() => {
@@ -88,27 +91,8 @@ export function TopBar({
           <span className="sr-only">Toggle menu</span>
         </Button>
 
-        {/* Search Bar — emphasized with shadow and width transition */}
-        <div
-          className={`relative transition-all duration-300 ease-in-out ${
-            searchFocused ? "flex-[1.2]" : "flex-1"
-          } max-w-sm ${!onMenuClick ? "flex-1" : "hidden lg:flex"}`}
-        >
-          <Search
-            className={`absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none transition-colors duration-200 ${
-              searchFocused ? "text-foreground" : "text-muted-foreground"
-            }`}
-          />
-          <input
-            type="text"
-            placeholder="Search..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onFocus={() => setSearchFocused(true)}
-            onBlur={() => setSearchFocused(false)}
-            className="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 focus:bg-card focus:shadow-md shadow-sm transition-all duration-200"
-          />
-        </div>
+        {/* Search Bar */}
+        <SearchBar hideOnMobile={!onMenuClick} />
 
         <div className="flex items-center gap-2">
           {/* Bell Icon */}

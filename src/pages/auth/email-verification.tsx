@@ -1,6 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { verifyEmail, resendVerificationEmail } from "@/store/authRequests";
+import {
+  verifyEmail,
+  resendVerificationEmail,
+  login,
+} from "@/store/authRequests";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -11,6 +15,7 @@ export default function EmailVerification() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [timeLeft, setTimeLeft] = useState(60); // Resend countdown
   const { setLoading } = useLoading();
   const navigate = useNavigate();
@@ -21,6 +26,7 @@ export default function EmailVerification() {
     // Get email from location state or localStorage
     const stateEmail = location.state?.email;
     const storedEmail = localStorage.getItem("pendingVerificationEmail");
+    const storedPassword = localStorage.getItem("pendingVerificationPassword");
 
     if (stateEmail) {
       setEmail(stateEmail);
@@ -30,6 +36,11 @@ export default function EmailVerification() {
     } else {
       // No email found, redirect to sign in
       navigate("/auth/sign-in");
+    }
+
+    // Get password for automatic login
+    if (storedPassword) {
+      setPassword(storedPassword);
     }
   }, [location.state, navigate]);
 
@@ -104,17 +115,46 @@ export default function EmailVerification() {
     setError("");
 
     try {
-      await verifyEmail(email, verificationCode);
-      setSuccess("Email verified successfully! Redirecting to sign in...");
+      const verificationResult = await verifyEmail(email, verificationCode);
+      console.log(
+        "✅ FRONTEND - Email verified successfully:",
+        verificationResult,
+      );
 
-      // Clear stored email
+      // Clear stored email and password
       localStorage.removeItem("pendingVerificationEmail");
+      localStorage.removeItem("pendingVerificationPassword");
 
-      setTimeout(() => {
-        navigate("/auth/sign-in", {
-          state: { message: "Email verified! You can now sign in." },
-        });
-      }, 2000);
+      // If password is available, automatically log in
+      if (password) {
+        try {
+          setSuccess("Email verified! Logging you in...");
+          await login(email, password, false);
+
+          // Clear password from memory
+          setPassword("");
+
+          setTimeout(() => {
+            navigate("/", { replace: true });
+          }, 1500);
+        } catch (loginError: any) {
+          console.error("❌ FRONTEND - Auto login failed:", loginError);
+          setSuccess("Email verified! Please sign in to continue.");
+          setTimeout(() => {
+            navigate("/auth/sign-in", {
+              state: { message: "Email verified! Please sign in to continue." },
+            });
+          }, 2000);
+        }
+      } else {
+        // No password available, redirect to sign in
+        setSuccess("Email verified successfully! Redirecting to sign in...");
+        setTimeout(() => {
+          navigate("/auth/sign-in", {
+            state: { message: "Email verified! You can now sign in." },
+          });
+        }, 2000);
+      }
     } catch (err: any) {
       setError(
         err.response?.data?.message ||
