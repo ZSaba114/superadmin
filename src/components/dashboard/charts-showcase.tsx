@@ -1,154 +1,174 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
-import { 
-  AreaChart, 
-  Area, 
-  LineChart, 
-  Line, 
-  PieChart, 
-  Pie, 
-  Cell, 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  ResponsiveContainer 
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  ChartLegend,
+  ChartLegendContent,
+} from "@/components/ui/chart";
+import {
+  AreaChart,
+  Area,
+  LineChart,
+  Line,
+  PieChart,
+  Pie,
+  Cell,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  ResponsiveContainer,
 } from "recharts";
-
-// Sample data for different chart types
-const areaChartData = [
-  { month: "Jan", sales: 24000, expenses: 12400 },
-  { month: "Feb", sales: 18500, expenses: 8750 },
-  { month: "Mar", sales: 32000, expenses: 15800 },
-  { month: "Apr", sales: 27800, expenses: 13200 },
-  { month: "May", sales: 21900, expenses: 9600 },
-  { month: "Jun", sales: 29500, expenses: 16300 },
-];
-
-const lineChartData = [
-  { day: "Mon", users: 24, sessions: 45 },
-  { day: "Tue", users: 13, sessions: 32 },
-  { day: "Wed", users: 98, sessions: 67 },
-  { day: "Thu", users: 39, sessions: 54 },
-  { day: "Fri", users: 48, sessions: 78 },
-  { day: "Sat", users: 38, sessions: 56 },
-  { day: "Sun", users: 43, sessions: 65 },
-];
-
-const pieChartData = [
-  { name: "Desktop", value: 65, fill: "#22c55e" },
-  { name: "Mobile", value: 28, fill: "#0c0a09" },
-  { name: "Tablet", value: 7, fill: "#22c55e" },
-];
-
-const barChartData = [
-  { category: "Q1", revenue: 120000, profit: 48000 },
-  { category: "Q2", revenue: 190000, profit: 76000 },
-  { category: "Q3", revenue: 155000, profit: 62000 },
-  { category: "Q4", revenue: 225000, profit: 90000 },
-];
-
-const areaChartConfig = {
-  sales: {
-    label: "Sales",
-    color: "#22c55e",
-  },
-  expenses: {
-    label: "Expenses", 
-    color: "#0c0a09",
-  },
-};
-
-const lineChartConfig = {
-  users: {
-    label: "Users",
-    color: "#22c55e",
-  },
-  sessions: {
-    label: "Sessions",
-    color: "#0c0a09",
-  },
-};
-
-const barChartConfig = {
-  revenue: {
-    label: "Revenue",
-    color: "#22c55e",
-  },
-  profit: {
-    label: "Profit",
-    color: "#0c0a09",
-  },
-};
-
-const pieChartConfig = {
-  desktop: {
-    label: "Desktop",
-    color: "#22c55e",
-  },
-  mobile: {
-    label: "Mobile", 
-    color: "#0c0a09",
-  },
-  tablet: {
-    label: "Tablet",
-    color: "#22c55e",
-  },
-};
+import { getAllStats } from "@/store/statsRequests";
+import { useState, useEffect } from "react";
 
 export function ChartsShowcase() {
+  const [stats, setStats] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const data = await getAllStats();
+        setStats(data);
+      } catch (err: any) {
+        console.error("Error fetching stats:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchStats();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">
+        {[...Array(4)].map((_, index) => (
+          <Card key={index} className="border-gray-200">
+            <CardContent className="p-8 flex items-center justify-center h-[300px]">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+              <span className="ml-2 text-muted-foreground">Loading...</span>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    );
+  }
+
+  // Prepare real data for charts
+  const userRegistrationData =
+    stats?.users?.monthlyRegistrations?.map((item: any) => ({
+      month: item._id?.slice(-2) || "",
+      users: item.count || 0,
+    })) || [];
+
+  const requestTrendData =
+    stats?.requests?.monthlyRequests?.map((item: any) => ({
+      month: item._id?.slice(-2) || "",
+      requests: item.count || 0,
+    })) || [];
+
+  const userRoleData =
+    stats?.users?.usersByRole?.map((item: any) => ({
+      name: item._id || "Unknown",
+      value: item.count || 0,
+      fill:
+        item._id === "super_admin"
+          ? "#22c55e"
+          : item._id === "hosting_admin"
+            ? "#0c0a09"
+            : item._id === "service_provider"
+              ? "#3b82f6"
+              : "#f59e0b",
+    })) || [];
+
+  const orgTypeData =
+    stats?.organizations?.orgsByType?.map((item: any) => ({
+      category: item._id || "Unknown",
+      count: item.count || 0,
+    })) || [];
+
+  const areaChartConfig = {
+    users: {
+      label: "User Registrations",
+      color: "#22c55e",
+    },
+  };
+
+  const lineChartConfig = {
+    requests: {
+      label: "Requests",
+      color: "#0c0a09",
+    },
+  };
+
+  const barChartConfig = {
+    count: {
+      label: "Organizations",
+      color: "#22c55e",
+    },
+  };
+
+  const pieChartConfig = {
+    super_admin: {
+      label: "Super Admin",
+      color: "#22c55e",
+    },
+    hosting_admin: {
+      label: "Hosting Admin",
+      color: "#0c0a09",
+    },
+    service_provider: {
+      label: "Service Provider",
+      color: "#3b82f6",
+    },
+    hostel_staff: {
+      label: "Hostel Staff",
+      color: "#f59e0b",
+    },
+  };
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">
       {/* Area Chart */}
       <Card className="border-gray-200">
         <CardHeader>
-          <CardTitle className="text-lg font-semibold text-gray-900">Sales vs Expenses</CardTitle>
-          <p className="text-sm text-gray-500">Monthly comparison</p>
+          <CardTitle className="text-lg font-semibold text-gray-900">
+            User Registration Trends
+          </CardTitle>
+          <p className="text-sm text-gray-500">Monthly user registrations</p>
         </CardHeader>
         <CardContent>
           <ChartContainer config={areaChartConfig} className="h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={areaChartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+              <AreaChart
+                data={userRegistrationData}
+                margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
+              >
                 <defs>
-                  <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#22c55e" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#22c55e" stopOpacity={0.1}/>
-                  </linearGradient>
-                  <linearGradient id="colorExpenses" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#0c0a09" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#0c0a09" stopOpacity={0.1}/>
+                  <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#22c55e" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#22c55e" stopOpacity={0.1} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                <XAxis 
-                  dataKey="month" 
+                <XAxis
+                  dataKey="month"
                   className="text-xs"
                   axisLine={false}
                   tickLine={false}
                 />
-                <YAxis 
-                  className="text-xs"
-                  axisLine={false}
-                  tickLine={false}
-                  tickFormatter={(value) => `$${value.toLocaleString()}`}
-                />
+                <YAxis className="text-xs" axisLine={false} tickLine={false} />
                 <ChartTooltip content={<ChartTooltipContent />} />
                 <Area
                   type="monotone"
-                  dataKey="sales"
-                  stackId="1"
+                  dataKey="users"
                   stroke="#22c55e"
                   strokeWidth={2}
-                  fill="url(#colorSales)"
-                />
-                <Area
-                  type="monotone"
-                  dataKey="expenses"
-                  stackId="1"
-                  stroke="#0c0a09"
-                  strokeWidth={2}
-                  fill="url(#colorExpenses)"
+                  fill="url(#colorUsers)"
                 />
                 <ChartLegend content={<ChartLegendContent />} />
               </AreaChart>
@@ -160,41 +180,39 @@ export function ChartsShowcase() {
       {/* Line Chart */}
       <Card className="border-gray-200">
         <CardHeader>
-          <CardTitle className="text-lg font-semibold text-gray-900">User Activity</CardTitle>
-          <p className="text-sm text-gray-500">Weekly trends</p>
+          <CardTitle className="text-lg font-semibold text-gray-900">
+            Request Trends
+          </CardTitle>
+          <p className="text-sm text-gray-500">Monthly request patterns</p>
         </CardHeader>
         <CardContent>
           <ChartContainer config={lineChartConfig} className="h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={lineChartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+              <LineChart
+                data={requestTrendData}
+                margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
+              >
                 <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                <XAxis 
-                  dataKey="day" 
+                <XAxis
+                  dataKey="month"
                   className="text-xs"
                   axisLine={false}
                   tickLine={false}
                 />
-                <YAxis 
-                  className="text-xs"
-                  axisLine={false}
-                  tickLine={false}
-                />
+                <YAxis className="text-xs" axisLine={false} tickLine={false} />
                 <ChartTooltip content={<ChartTooltipContent />} />
                 <Line
                   type="monotone"
-                  dataKey="users"
-                  stroke="#22c55e"
-                  strokeWidth={3}
-                  dot={{ fill: "#22c55e", strokeWidth: 2, r: 4 }}
-                  activeDot={{ r: 6, stroke: "#22c55e", strokeWidth: 2, fill: "#fff" }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="sessions"
+                  dataKey="requests"
                   stroke="#0c0a09"
                   strokeWidth={3}
                   dot={{ fill: "#0c0a09", strokeWidth: 2, r: 4 }}
-                  activeDot={{ r: 6, stroke: "#0c0a09", strokeWidth: 2, fill: "#fff" }}
+                  activeDot={{
+                    r: 6,
+                    stroke: "#0c0a09",
+                    strokeWidth: 2,
+                    fill: "#fff",
+                  }}
                 />
                 <ChartLegend content={<ChartLegendContent />} />
               </LineChart>
@@ -206,8 +224,10 @@ export function ChartsShowcase() {
       {/* Pie Chart */}
       <Card className="border-gray-200">
         <CardHeader>
-          <CardTitle className="text-lg font-semibold text-gray-900">Traffic Sources</CardTitle>
-          <p className="text-sm text-gray-500">Device breakdown</p>
+          <CardTitle className="text-lg font-semibold text-gray-900">
+            User Role Distribution
+          </CardTitle>
+          <p className="text-sm text-gray-500">Users by role type</p>
         </CardHeader>
         <CardContent>
           <ChartContainer config={pieChartConfig} className="h-[300px]">
@@ -215,7 +235,7 @@ export function ChartsShowcase() {
               <PieChart>
                 <ChartTooltip content={<ChartTooltipContent hideLabel />} />
                 <Pie
-                  data={pieChartData}
+                  data={userRoleData}
                   cx="50%"
                   cy="50%"
                   innerRadius={60}
@@ -223,7 +243,7 @@ export function ChartsShowcase() {
                   paddingAngle={5}
                   dataKey="value"
                 >
-                  {pieChartData.map((entry, index) => (
+                  {userRoleData.map((entry: any, index: number) => (
                     <Cell key={`cell-${index}`} fill={entry.fill} />
                   ))}
                 </Pie>
@@ -237,38 +257,34 @@ export function ChartsShowcase() {
       {/* Bar Chart */}
       <Card className="border-gray-200">
         <CardHeader>
-          <CardTitle className="text-lg font-semibold text-gray-900">Quarterly Performance</CardTitle>
-          <p className="text-sm text-gray-500">Revenue and profit analysis</p>
+          <CardTitle className="text-lg font-semibold text-gray-900">
+            Organizations by Type
+          </CardTitle>
+          <p className="text-sm text-gray-500">
+            Organization type distribution
+          </p>
         </CardHeader>
         <CardContent>
           <ChartContainer config={barChartConfig} className="h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={barChartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+              <BarChart
+                data={orgTypeData}
+                margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
+              >
                 <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                <XAxis 
-                  dataKey="category" 
+                <XAxis
+                  dataKey="category"
                   className="text-xs"
                   axisLine={false}
                   tickLine={false}
                 />
-                <YAxis 
-                  className="text-xs"
-                  axisLine={false}
-                  tickLine={false}
-                  tickFormatter={(value) => `$${value.toLocaleString()}`}
-                />
+                <YAxis className="text-xs" axisLine={false} tickLine={false} />
                 <ChartTooltip content={<ChartTooltipContent />} />
                 <Bar
-                  dataKey="revenue"
+                  dataKey="count"
                   fill="#22c55e"
                   radius={[4, 4, 0, 0]}
-                  name="Revenue"
-                />
-                <Bar
-                  dataKey="profit"
-                  fill="#0c0a09"
-                  radius={[4, 4, 0, 0]}
-                  name="Profit"
+                  name="Organizations"
                 />
                 <ChartLegend content={<ChartLegendContent />} />
               </BarChart>

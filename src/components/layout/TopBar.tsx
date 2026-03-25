@@ -42,7 +42,7 @@ export function TopBar({
   };
 
   const handleSettingsClick = () => {
-    // Navigate to settings when implemented
+    navigate("/settings");
     setShowProfile(false);
   };
 
@@ -195,16 +195,12 @@ export function TopBar({
                   {[
                     { label: "Profile", onClick: handleProfileClick },
                     { label: "Settings", onClick: handleSettingsClick },
-                    { label: "Logout", onClick: handleLogout, danger: true },
-                  ].map(({ label, onClick, danger }) => (
+                    { label: "Logout", onClick: handleLogout },
+                  ].map(({ label, onClick }) => (
                     <li key={label}>
                       <button
                         onClick={onClick}
-                        className={`w-full text-left px-4 py-2 text-sm transition-colors duration-150 font-body ${
-                          danger
-                            ? "text-destructive hover:bg-destructive/10 hover:text-destructive-foreground"
-                            : "text-foreground hover:bg-muted hover:text-foreground"
-                        }`}
+                        className="w-full text-left px-4 py-2 text-sm transition-colors duration-150 font-body text-foreground hover:bg-muted hover:text-foreground"
                       >
                         {label}
                       </button>

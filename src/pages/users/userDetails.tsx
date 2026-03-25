@@ -16,7 +16,7 @@ import {
   CheckCircle,
   Ban,
   Calendar,
-  BarChart3,
+  ArrowLeft,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Toaster } from "@/components/ui/toaster";
@@ -32,6 +32,7 @@ import { formatPhoneNumberForDisplay } from "@/utils/phoneUtils";
 import ProfilePictureUpload from "@/components/profile/ProfilePictureUpload";
 import DatePickerField from "@/components/ui/date-picker-field";
 import PhoneInputField from "@/components/ui/phone-input-field";
+import { ExportButton } from "@/components/ui/export-button";
 
 interface UserDetailsState {
   user: BackendUser | null;
@@ -39,6 +40,7 @@ interface UserDetailsState {
   error: string | null;
   isEditing: boolean;
   editedUser: Partial<BackendUser>;
+  errors: Record<string, string>;
 }
 
 const getStatusBadge = (status: BackendUser["status"]) => {
@@ -90,6 +92,7 @@ export default function UserDetails() {
     error: null,
     isEditing: false,
     editedUser: {},
+    errors: {},
   });
 
   // Check if viewing own profile
@@ -156,11 +159,79 @@ export default function UserDetails() {
         ...prev.editedUser,
         [field]: value,
       },
+      errors: {
+        ...prev.errors,
+        [field]: "",
+      },
     }));
+  };
+
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {};
+
+    if (!state.editedUser.firstName?.trim()) {
+      newErrors.firstName = "First name is required";
+    } else if (state.editedUser.firstName.trim().length < 2) {
+      newErrors.firstName = "First name must be at least 2 characters";
+    } else if (!/^[a-zA-Z\s'-]+$/.test(state.editedUser.firstName.trim())) {
+      newErrors.firstName =
+        "First name can only contain letters, spaces, hyphens, and apostrophes";
+    }
+
+    if (!state.editedUser.lastName?.trim()) {
+      newErrors.lastName = "Last name is required";
+    } else if (state.editedUser.lastName.trim().length < 2) {
+      newErrors.lastName = "Last name must be at least 2 characters";
+    } else if (!/^[a-zA-Z\s'-]+$/.test(state.editedUser.lastName.trim())) {
+      newErrors.lastName =
+        "Last name can only contain letters, spaces, hyphens, and apostrophes";
+    }
+
+    if (!state.editedUser.email?.trim()) {
+      newErrors.email = "Email is required";
+    } else if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(state.editedUser.email.trim())
+    ) {
+      newErrors.email = "Please enter a valid email address";
+    }
+
+    if (state.editedUser.phoneNumber?.trim()) {
+      if (state.editedUser.phoneNumber.trim().length < 6) {
+        newErrors.phoneNumber = "Please enter a valid phone number";
+      }
+    }
+
+    if (
+      state.editedUser.address?.trim() &&
+      state.editedUser.address.trim().length < 5
+    ) {
+      newErrors.address = "Address must be at least 5 characters if provided";
+    }
+
+    if (state.editedUser.dateOfBirth) {
+      const today = new Date();
+      const dob = new Date(state.editedUser.dateOfBirth);
+      const age = today.getFullYear() - dob.getFullYear();
+
+      if (dob > today) {
+        newErrors.dateOfBirth = "Date of birth cannot be in future";
+      } else if (age < 18) {
+        newErrors.dateOfBirth = "User must be at least 18 years old";
+      } else if (age > 120) {
+        newErrors.dateOfBirth = "Please enter a valid date of birth";
+      }
+    }
+
+    setState((prev) => ({ ...prev, errors: newErrors }));
+    return Object.keys(newErrors).length === 0;
   };
 
   const handleSave = async () => {
     if (!state.user) return;
+
+    if (!validateForm()) {
+      return;
+    }
 
     try {
       setState((prev) => ({ ...prev, isLoading: true }));
@@ -321,6 +392,7 @@ export default function UserDetails() {
         role: state.user?.role,
         status: state.user?.status,
       },
+      errors: {},
     }));
   };
 
@@ -329,6 +401,7 @@ export default function UserDetails() {
       ...prev,
       isEditing: false,
       editedUser: {},
+      errors: {},
     }));
   };
 
@@ -443,10 +516,22 @@ export default function UserDetails() {
 
   const currentUserData = state.isEditing ? state.editedUser : state.user;
 
+  const fieldBorder = (field: string) =>
+    state.errors[field]
+      ? "border-red-500 focus:ring-red-500 focus:border-red-500"
+      : "border-stone-300";
+
   return (
     <div className="h-full overflow-y-auto p-6 custom-scrollbar">
       <div className="max-w-7xl mx-auto">
         <div className="space-y-6">
+          {/* Header */}
+          <div className="flex items-center justify-between">
+            <Button variant="ghost" onClick={() => navigate("/users")}>
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back to Users
+            </Button>
+          </div>
           {/* Profile Header */}
           <div className="bg-stone-900 rounded-xl p-4 sm:p-6 lg:p-8 mb-6 relative overflow-hidden">
             <div className="relative z-10">
@@ -594,26 +679,31 @@ export default function UserDetails() {
                             </Button>
                           )}
 
-                          {/* View User Dashboard button replaces Archive */}
-                          <Button
-                            onClick={() => {
-                              // Placeholder for dashboard navigation
-                              console.log(
-                                "Navigate to user dashboard for:",
-                                currentUserId,
-                              );
+                          <ExportButton
+                            exportDataConfig={{
+                              title: `User Details - ${currentUserData?.firstName} ${currentUserData?.lastName}`,
+                              columns: [
+                                { key: "firstName", label: "First Name" },
+                                { key: "lastName", label: "Last Name" },
+                                { key: "email", label: "Email" },
+                                { key: "phoneNumber", label: "Phone Number" },
+                                { key: "address", label: "Address" },
+                                { key: "role", label: "Role" },
+                                { key: "status", label: "Status" },
+                                { key: "dateOfBirth", label: "Date of Birth" },
+                                { key: "createdAt", label: "Created At" },
+                                { key: "lastLogin", label: "Last Login" },
+                              ],
+                              data: [currentUserData],
+                              metadata: {
+                                exportedBy: currentUser?.email,
+                              },
                             }}
+                            disabled={state.isLoading}
+                            showPdfOnly={true}
                             variant="secondary"
                             className="bg-white/10 text-white hover:bg-white/20 hover:text-white border-0 flex-1 sm:flex-none"
-                            size="sm"
-                            disabled={state.isLoading}
-                          >
-                            <BarChart3 className="mr-2 w-4 h-4" />
-                            <span className="hidden sm:inline">
-                              View Dashboard
-                            </span>
-                            <span className="sm:hidden">Dashboard</span>
-                          </Button>
+                          />
                         </div>
                       )}
                     </>
@@ -645,8 +735,14 @@ export default function UserDetails() {
                         onChange={(e) =>
                           handleInputChange("firstName", e.target.value)
                         }
-                        className="w-full px-3 py-2 border border-stone-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                        className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary ${fieldBorder("firstName")}`}
+                        aria-invalid={state.errors.firstName ? "true" : "false"}
                       />
+                      {state.errors.firstName && (
+                        <p className="text-sm text-red-500 mt-1">
+                          {state.errors.firstName}
+                        </p>
+                      )}
                     </div>
 
                     <div>
@@ -659,8 +755,14 @@ export default function UserDetails() {
                         onChange={(e) =>
                           handleInputChange("lastName", e.target.value)
                         }
-                        className="w-full px-3 py-2 border border-stone-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                        className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary ${fieldBorder("lastName")}`}
+                        aria-invalid={state.errors.lastName ? "true" : "false"}
                       />
+                      {state.errors.lastName && (
+                        <p className="text-sm text-red-500 mt-1">
+                          {state.errors.lastName}
+                        </p>
+                      )}
                     </div>
 
                     <div>
@@ -673,8 +775,14 @@ export default function UserDetails() {
                         onChange={(e) =>
                           handleInputChange("email", e.target.value)
                         }
-                        className="w-full px-3 py-2 border border-stone-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                        className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary ${fieldBorder("email")}`}
+                        aria-invalid={state.errors.email ? "true" : "false"}
                       />
+                      {state.errors.email && (
+                        <p className="text-sm text-red-500 mt-1">
+                          {state.errors.email}
+                        </p>
+                      )}
                     </div>
 
                     <div>
@@ -698,6 +806,7 @@ export default function UserDetails() {
                         ]}
                         enableSearch={true}
                         containerClassName="w-full"
+                        error={state.errors.phoneNumber}
                       />
                     </div>
 
@@ -711,8 +820,14 @@ export default function UserDetails() {
                           handleInputChange("address", e.target.value)
                         }
                         rows={3}
-                        className="w-full px-3 py-2 border border-stone-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                        className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary ${fieldBorder("address")}`}
+                        aria-invalid={state.errors.address ? "true" : "false"}
                       />
+                      {state.errors.address && (
+                        <p className="text-sm text-red-500 mt-1">
+                          {state.errors.address}
+                        </p>
+                      )}
                     </div>
 
                     <div>
@@ -736,6 +851,7 @@ export default function UserDetails() {
                         showTodayButton={false}
                         containerClassName="w-full"
                         usePortal={true} // Use portal for better positioning
+                        error={state.errors.dateOfBirth}
                         theme={{
                           input:
                             "w-full pl-10 pr-4 py-2 border border-stone-300 rounded-md text-sm text-gray-700 placeholder-gray-400 cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-150",
@@ -762,6 +878,11 @@ export default function UserDetails() {
                           input: <Calendar className="w-4 h-4 text-gray-400" />,
                         }}
                       />
+                      {state.errors.dateOfBirth && (
+                        <p className="text-sm text-red-500 mt-1">
+                          {state.errors.dateOfBirth}
+                        </p>
+                      )}
                     </div>
 
                     {/* Role field removed - users cannot change roles */}

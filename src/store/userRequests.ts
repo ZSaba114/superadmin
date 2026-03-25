@@ -269,6 +269,37 @@ export const updateUserById = async (
   }
 };
 
+export const createUser = async (userData: {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber?: string;
+  address?: string;
+  dateOfBirth?: string;
+  role: string;
+  password: string;
+}) => {
+  try {
+    const response = await apiClient.post("/api/users/create", userData);
+    return response.data;
+  } catch (err: any) {
+    console.log(
+      "Error creating user:",
+      err.response?.data || err.message || err,
+    );
+
+    // Handle specific auth errors
+    if (err.response?.status === 401) {
+      throw new Error("Authentication required - please log in again");
+    }
+    if (err.response?.status === 403) {
+      throw new Error("Access denied - super admin privileges required");
+    }
+
+    throw err;
+  }
+};
+
 // Helper function to transform user data for the frontend table
 export const transformUserForTable = (user: User) => {
   return {

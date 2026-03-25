@@ -16,6 +16,7 @@ import {
   Users,
   FileText,
   Archive,
+  Settings,
   LucideProps,
 } from "lucide-react";
 
@@ -93,7 +94,7 @@ const navItems: NavItem[] = [
       },
     ],
   },
-
+  /*
   {
     title: "Tables",
 
@@ -117,6 +118,14 @@ const navItems: NavItem[] = [
 
     icon: CreditCard,
   },
+  */
+  {
+    title: "Settings",
+
+    href: "/settings",
+
+    icon: Settings,
+  },
 ];
 
 const authItems: NavItem[] = [
@@ -135,6 +144,23 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
 
   const [activeParent, setActiveParent] = useState<string | null>(null);
+
+  // Helper function to check if a route is active
+  const isRouteActive = (
+    href: string,
+    pathname: string = location.pathname,
+  ) => {
+    if (href === "/") return pathname === "/";
+    if (href === "/settings") return pathname === "/settings";
+    if (href === "/users")
+      return (
+        pathname.startsWith("/users") && !pathname.startsWith("/archive/users")
+      );
+    if (href === "/organisation-requests")
+      return pathname.startsWith("/organisation-requests");
+    if (href === "/archive/users") return pathname.startsWith("/archive/users");
+    return pathname === href;
+  };
 
   const toggleSubmenu = (title: string) => {
     setActiveParent(title);
@@ -208,7 +234,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
         {navItems.map((item) => {
           const Icon = item.icon;
 
-          const isActive = item.href ? location.pathname === item.href : false;
+          const isActive = item.href ? isRouteActive(item.href) : false;
 
           const isExpanded = expandedItems.has(item.title);
 
@@ -249,7 +275,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
                     {item.submenu.map((subItem) => {
                       const SubIcon = subItem.icon;
 
-                      const isSubActive = location.pathname === subItem.href;
+                      const isSubActive = isRouteActive(subItem.href);
 
                       return (
                         <NavLink

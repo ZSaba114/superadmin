@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -25,25 +24,13 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Toaster } from "@/components/ui/toaster";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/auth/AuthContext";
 import { getUserAccount, updateUserAccount } from "@/store/userRequests";
 import EditProfileModal from "@/components/profile/EditProfileModal";
 import ProfilePictureUpload from "@/components/profile/ProfilePictureUpload";
 import PhoneVerificationModal from "@/components/profile/PhoneVerificationModal";
 import { formatPhoneNumberForDisplay } from "@/utils/phoneUtils";
-
-interface SettingsState {
-  emailOnFollow: boolean;
-  emailOnReply: boolean;
-  emailOnMention: boolean;
-  newLaunches: boolean;
-  monthlyUpdates: boolean;
-  newsletter: boolean;
-  emailNotifications: boolean;
-  pushNotifications: boolean;
-  smsNotifications: boolean;
-}
 
 interface UserProfile {
   _id: string;
@@ -94,6 +81,7 @@ const EmptyState = ({ message }: { message: string }) => (
 export default function Profile() {
   const { user, isLoading: authLoading } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [stats, setStats] = useState<ProfileStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -102,18 +90,6 @@ export default function Profile() {
   const [isPhoneVerificationModalOpen, setIsPhoneVerificationModalOpen] =
     useState(false);
   const { toast } = useToast();
-
-  const [settings, setSettings] = useState<SettingsState>({
-    emailOnFollow: true,
-    emailOnReply: false,
-    emailOnMention: true,
-    newLaunches: false,
-    monthlyUpdates: true,
-    newsletter: false,
-    emailNotifications: true,
-    pushNotifications: true,
-    smsNotifications: false,
-  });
 
   // API call to fetch profile data
   const fetchProfileData = async () => {
@@ -183,10 +159,6 @@ export default function Profile() {
       window.history.replaceState({}, document.title);
     }
   }, [location.state, profile]);
-
-  const handleSettingChange = (key: keyof SettingsState) => {
-    setSettings((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
 
   const handleRefresh = () => {
     fetchProfileData();
@@ -458,7 +430,7 @@ export default function Profile() {
                   <span className="sm:hidden">Msg</span>
                 </Button>
                 <Button
-                  onClick={() => setIsEditModalOpen(true)}
+                  onClick={() => navigate("/settings")}
                   variant="secondary"
                   className="bg-white/10 text-white hover:bg-white/20 hover:text-white border-0 flex-1 sm:flex-none"
                 >
@@ -472,96 +444,8 @@ export default function Profile() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Platform Settings */}
-          <Card className="border-stone-200">
-            <CardHeader>
-              <CardTitle className="text-lg font-semibold text-stone-900">
-                Platform Settings
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div>
-                <h4 className="text-sm font-normal text-stone-900 mb-3">
-                  ACCOUNT
-                </h4>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-stone-700">
-                      Email me when someone follows me
-                    </span>
-                    <Switch
-                      checked={settings.emailOnFollow}
-                      onCheckedChange={() =>
-                        handleSettingChange("emailOnFollow")
-                      }
-                    />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-stone-700">
-                      Email me when someone answers on my post
-                    </span>
-                    <Switch
-                      checked={settings.emailOnReply}
-                      onCheckedChange={() =>
-                        handleSettingChange("emailOnReply")
-                      }
-                    />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-stone-700">
-                      Email me when someone mentions me
-                    </span>
-                    <Switch
-                      checked={settings.emailOnMention}
-                      onCheckedChange={() =>
-                        handleSettingChange("emailOnMention")
-                      }
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <h4 className="text-sm font-normal text-stone-900 mb-3">
-                  APPLICATION
-                </h4>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-stone-700">
-                      New launches and projects
-                    </span>
-                    <Switch
-                      checked={settings.newLaunches}
-                      onCheckedChange={() => handleSettingChange("newLaunches")}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-stone-700">
-                      Monthly product updates
-                    </span>
-                    <Switch
-                      checked={settings.monthlyUpdates}
-                      onCheckedChange={() =>
-                        handleSettingChange("monthlyUpdates")
-                      }
-                    />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-stone-700">
-                      Subscribe to newsletter
-                    </span>
-                    <Switch
-                      checked={settings.newsletter}
-                      onCheckedChange={() => handleSettingChange("newsletter")}
-                    />
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
           {/* Profile Information */}
-          <Card className="border-stone-200">
+          <Card className="border-stone-200 col-span-2">
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle className="text-lg font-semibold text-stone-900">
@@ -578,7 +462,7 @@ export default function Profile() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="text-sm font-normal text-stone-900 flex items-center">
                     <User className="w-4 h-4 mr-1 text-stone-400" />
@@ -696,7 +580,7 @@ export default function Profile() {
                     )}
                   </p>
                 </div>
-                <div>
+                <div className="md:col-span-2">
                   <label className="text-sm font-normal text-stone-900">
                     Social:
                   </label>

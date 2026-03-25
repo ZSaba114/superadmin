@@ -24,11 +24,15 @@ import Dashboard from "@/pages/dashboard";
 
 import Profile from "@/pages/profile/profile";
 
+import Settings from "@/pages/settings/settings";
+
 import Tables from "@/pages/tables";
 
 import Users from "@/pages/users/usersList";
 
 import UserDetails from "@/pages/users/userDetails";
+
+import AddUser from "@/pages/users/addUser";
 
 import ArchivedUsers from "@/pages/archive/users/archivedUsersList";
 
@@ -253,6 +257,18 @@ function Router() {
               />
 
               <Route
+                path="/users/add"
+                element={
+                  <Layout
+                    title="Add User"
+                    description="Create a new user account"
+                  >
+                    <AddUser />
+                  </Layout>
+                }
+              />
+
+              <Route
                 path="/archive/users"
                 element={
                   <Layout
@@ -322,6 +338,17 @@ function Router() {
                     description="Manage your account settings and personal information"
                   >
                     <Profile />
+                  </Layout>
+                }
+              />
+              <Route
+                path="/settings"
+                element={
+                  <Layout
+                    title="Settings"
+                    description="Manage your notification preferences and security settings"
+                  >
+                    <Settings />
                   </Layout>
                 }
               />

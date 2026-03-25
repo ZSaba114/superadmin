@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -38,6 +39,7 @@ import {
 } from "@/store/adminRequests";
 import { approveRequest } from "@/store/organizationRequests";
 import { useToast } from "@/hooks/use-toast";
+import { ExportButton } from "@/components/ui/export-button";
 
 export default function AdminRequestDetails() {
   const { requestId } = useParams<{ requestId: string }>();
@@ -233,8 +235,131 @@ export default function AdminRequestDetails() {
   if (loading) {
     return (
       <div className="h-full overflow-y-auto p-6 custom-scrollbar">
-        <div className="flex items-center justify-center h-64">
-          <div className="text-stone-500">Loading request details...</div>
+        <div className="max-w-7xl mx-auto">
+          <div className="space-y-6">
+            {/* Header Skeleton */}
+            <div className="flex items-center justify-between">
+              <Skeleton className="h-10 w-32" />
+              <div className="flex items-center gap-4">
+                <Skeleton className="h-6 w-20 rounded-full" />
+                <Skeleton className="h-8 w-24" />
+              </div>
+            </div>
+
+            {/* Personal Information Card Skeleton */}
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <Skeleton className="w-5 h-5" />
+                  <Skeleton className="h-6 w-32" />
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center gap-4">
+                  <Skeleton className="w-12 h-12 rounded-full" />
+                  <div className="space-y-2">
+                    <Skeleton className="h-5 w-48" />
+                    <Skeleton className="h-4 w-32" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex items-center gap-2">
+                    <Skeleton className="w-4 h-4" />
+                    <Skeleton className="h-4 w-24" />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Skeleton className="w-4 h-4" />
+                    <Skeleton className="h-4 w-28" />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Skeleton className="w-4 h-4" />
+                    <Skeleton className="h-4 w-32" />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Skeleton className="w-4 h-4" />
+                    <Skeleton className="h-4 w-20" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Business Information Card Skeleton */}
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <Skeleton className="w-5 h-5" />
+                  <Skeleton className="h-6 w-32" />
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Skeleton className="h-4 w-24 mb-2" />
+                    <Skeleton className="h-4 w-32" />
+                  </div>
+                  <div>
+                    <Skeleton className="h-4 w-20 mb-2" />
+                    <Skeleton className="h-4 w-28" />
+                  </div>
+                  <div>
+                    <Skeleton className="h-4 w-28 mb-2" />
+                    <Skeleton className="h-4 w-24" />
+                  </div>
+                  <div>
+                    <Skeleton className="h-4 w-16 mb-2" />
+                    <Skeleton className="h-4 w-20" />
+                  </div>
+                </div>
+                <div>
+                  <Skeleton className="h-4 w-16 mb-2" />
+                  <Skeleton className="h-4 w-full" />
+                </div>
+                <div>
+                  <Skeleton className="h-4 w-20 mb-2" />
+                  <Skeleton className="h-4 w-32" />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Request Information Card Skeleton */}
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <Skeleton className="w-5 h-5" />
+                  <Skeleton className="h-6 w-32" />
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex items-center gap-2">
+                    <Skeleton className="w-4 h-4" />
+                    <Skeleton className="h-4 w-24" />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Skeleton className="w-4 h-4" />
+                    <Skeleton className="h-4 w-24" />
+                  </div>
+                </div>
+                <div>
+                  <Skeleton className="h-4 w-32 mb-2" />
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <Skeleton className="w-3 h-3 rounded-full" />
+                      <Skeleton className="h-4 w-32" />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Skeleton className="w-3 h-3 rounded-full" />
+                      <Skeleton className="h-4 w-28" />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Skeleton className="w-3 h-3 rounded-full" />
+                      <Skeleton className="h-4 w-32" />
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </div>
     );
@@ -278,7 +403,42 @@ export default function AdminRequestDetails() {
             Back to Requests
           </Button>
 
-          <div className="flex items-center gap-4">{getStatusBadge()}</div>
+          <div className="flex items-center gap-4">
+            {getStatusBadge()}
+            <ExportButton
+              exportDataConfig={{
+                title: `Organization Request Details - ${request?.firstName} ${request?.lastName}`,
+                columns: [
+                  { key: "firstName", label: "First Name" },
+                  { key: "lastName", label: "Last Name" },
+                  { key: "email", label: "Email" },
+                  { key: "phone", label: "Phone Number" },
+                  { key: "secondEmail", label: "Secondary Email" },
+                  { key: "secondPhone", label: "Secondary Phone" },
+                  { key: "companyName", label: "Company Name" },
+                  { key: "taxNumber", label: "Tax Number" },
+                  { key: "businessType", label: "Business Type" },
+                  { key: "stars", label: "Stars" },
+                  { key: "country", label: "Country" },
+                  { key: "city", label: "City" },
+                  { key: "address", label: "Address" },
+                  { key: "postalCode", label: "Postal Code" },
+                  { key: "website", label: "Website" },
+                  { key: "status", label: "Status" },
+                  { key: "createdAt", label: "Created At" },
+                  { key: "updatedAt", label: "Updated At" },
+                ],
+                data: request ? [request] : [],
+                metadata: {
+                  exportedBy: "Super Admin",
+                },
+              }}
+              disabled={loading || !request}
+              showPdfOnly={true}
+              variant="outline"
+              size="sm"
+            />
+          </div>
         </div>
 
         {/* Error Display */}

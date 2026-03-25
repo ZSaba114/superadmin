@@ -3,9 +3,24 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { ArrowUpDown, ArrowUp, ArrowDown, Eye, UserX } from "lucide-react";
+import {
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Eye,
+  UserX,
+  Plus,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SearchBar } from "@/components/ui/searchbar";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   Select,
   SelectContent,
@@ -29,6 +44,7 @@ import {
 } from "@/store/userRequests";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/auth/AuthContext";
+import { ExportButton } from "@/components/ui/export-button";
 
 type SortField =
   | "name"
@@ -283,6 +299,49 @@ export default function Users() {
                 <SelectItem value="guest">Guest</SelectItem>
               </SelectContent>
             </Select>
+            <Button
+              onClick={() => navigate("/users/add")}
+              variant="success"
+              size="sm"
+              className="flex items-center gap-2"
+            >
+              <Plus className="w-4 h-4" />
+              Add User
+            </Button>
+            <ExportButton
+              exportDataConfig={{
+                title: "Users List",
+                columns: [
+                  { key: "name", label: "Name" },
+                  { key: "email", label: "Email" },
+                  { key: "role", label: "Role" },
+                  { key: "status", label: "Status" },
+                  { key: "phoneNumber", label: "Phone Number" },
+                  { key: "lastLogin", label: "Last Login" },
+                  { key: "createdAt", label: "Created At" },
+                ],
+                data: sortedUsers.map((user) => ({
+                  ...user,
+                  name: user.name,
+                  email: user.email,
+                  role: user.role,
+                  status: user.status,
+                  phoneNumber: user.phoneNumber,
+                  lastLogin: user.lastLogin,
+                  createdAt: user.createdAt,
+                })),
+                metadata: {
+                  totalRecords: totalUsers,
+                  filters: {
+                    status: statusFilter,
+                    role: roleFilter,
+                    search: searchQuery,
+                  },
+                },
+              }}
+              disabled={loading || users.length === 0}
+              showExcelOnly={true}
+            />
           </div>
         </div>
 
@@ -335,63 +394,61 @@ export default function Users() {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead className="bg-stone-50">
-                      <tr>
-                        <th
-                          className="px-6 py-3 text-left text-xs font-normal text-stone-500 uppercase tracking-wider cursor-pointer hover:bg-stone-100"
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
                           onClick={() => handleSort("name")}
                         >
                           <div className="flex items-center gap-1">
                             USER
                             {getSortIcon("name")}
                           </div>
-                        </th>
-                        <th
-                          className="px-6 py-3 text-left text-xs font-normal text-stone-500 uppercase tracking-wider cursor-pointer hover:bg-stone-100"
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
                           onClick={() => handleSort("role")}
                         >
                           <div className="flex items-center gap-1">
                             ROLE
                             {getSortIcon("role")}
                           </div>
-                        </th>
-                        <th
-                          className="px-6 py-3 text-left text-xs font-normal text-stone-500 uppercase tracking-wider cursor-pointer hover:bg-stone-100"
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
                           onClick={() => handleSort("status")}
                         >
                           <div className="flex items-center gap-1">
                             STATUS
                             {getSortIcon("status")}
                           </div>
-                        </th>
-                        <th
-                          className="px-6 py-3 text-left text-xs font-normal text-stone-500 uppercase tracking-wider cursor-pointer hover:bg-stone-100"
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
                           onClick={() => handleSort("lastLogin")}
                         >
                           <div className="flex items-center gap-1">
                             LAST LOGIN
                             {getSortIcon("lastLogin")}
                           </div>
-                        </th>
-                        <th
-                          className="px-6 py-3 text-left text-xs font-normal text-stone-500 uppercase tracking-wider cursor-pointer hover:bg-stone-100"
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
                           onClick={() => handleSort("createdAt")}
                         >
                           <div className="flex items-center gap-1">
                             JOINED
                             {getSortIcon("createdAt")}
                           </div>
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-normal text-stone-500 uppercase tracking-wider">
-                          ACTION
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="bg-white divide-y divide-stone-200">
+                        </TableHead>
+                        <TableHead>ACTION</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {sortedUsers.map((user: TransformedUser) => (
-                        <tr key={user.id} className="hover:bg-stone-50">
-                          <td className="px-6 py-4 whitespace-nowrap">
+                        <TableRow key={user.id}>
+                          <TableCell>
                             <div className="flex items-center">
                               <Avatar className="w-10 h-10">
                                 <AvatarImage
@@ -407,30 +464,30 @@ export default function Users() {
                                 </AvatarFallback>
                               </Avatar>
                               <div className="ml-4">
-                                <div className="text-sm font-normal text-stone-900">
+                                <div className="text-sm font-normal text-foreground">
                                   {user.name}
                                 </div>
-                                <div className="text-sm text-stone-500">
+                                <div className="text-sm text-muted-foreground">
                                   {user.email}
                                 </div>
                                 {user.phoneNumber && (
-                                  <div className="text-xs text-stone-400">
+                                  <div className="text-xs text-muted-foreground">
                                     {user.phoneNumber}
                                   </div>
                                 )}
                               </div>
                             </div>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="text-sm text-stone-900">
+                          </TableCell>
+                          <TableCell>
+                            <div className="text-sm text-foreground">
                               {getRoleDisplay(user.role)}
                             </div>
-                            <div className="text-xs text-stone-500">
+                            <div className="text-xs text-muted-foreground">
                               {user.isVerified ? "✓ Verified" : "Not verified"}
                               {user.isPhoneVerified && " | ✓ Phone"}
                             </div>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
+                          </TableCell>
+                          <TableCell>
                             <Badge
                               variant={
                                 user.status === "active"
@@ -454,14 +511,14 @@ export default function Users() {
                               {user.status === "rejected" && "Rejected"}
                               {user.status === "suspended" && "Suspended"}
                             </Badge>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-500">
+                          </TableCell>
+                          <TableCell className="text-sm text-muted-foreground">
                             {user.lastLogin}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-500">
+                          </TableCell>
+                          <TableCell className="text-sm text-muted-foreground">
                             {user.createdAt}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm font-normal">
+                          </TableCell>
+                          <TableCell>
                             <div className="flex gap-2">
                               <Button
                                 variant="info"
@@ -472,11 +529,11 @@ export default function Users() {
                                 View Details
                               </Button>
                             </div>
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               )}
             </CardContent>

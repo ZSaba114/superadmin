@@ -6,6 +6,14 @@ import { ArrowUpDown, ArrowUp, ArrowDown, Eye, FileX } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SearchBar } from "@/components/ui/searchbar";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -27,6 +35,7 @@ import {
   type GetRequestsParams,
 } from "@/store/adminRequests";
 import { useNavigate } from "react-router-dom";
+import { ExportButton } from "@/components/ui/export-button";
 
 type SortField = "name" | "organisation" | "status" | "requestedAt";
 type SortDirection = "asc" | "desc";
@@ -213,6 +222,37 @@ export default function OrganisationRequests() {
                 <SelectItem value="blocked">Blocked</SelectItem>
               </SelectContent>
             </Select>
+            <ExportButton
+              exportDataConfig={{
+                title: "Organization Requests List",
+                columns: [
+                  { key: "name", label: "Requester Name" },
+                  { key: "email", label: "Email" },
+                  { key: "organisation", label: "Organization" },
+                  { key: "country", label: "Country" },
+                  { key: "status", label: "Status" },
+                  { key: "requestedAt", label: "Requested At" },
+                ],
+                data: sortedRequests.map((request) => ({
+                  ...request,
+                  name: request.name,
+                  email: request.email,
+                  organisation: request.organisation,
+                  country: request.country,
+                  status: request.status,
+                  requestedAt: request.requestedAt,
+                })),
+                metadata: {
+                  totalRecords: totalRequests,
+                  filters: {
+                    status: statusFilter,
+                    search: searchQuery,
+                  },
+                },
+              }}
+              disabled={loading || requests.length === 0}
+              showExcelOnly={true}
+            />
           </div>
         </div>
 
@@ -260,72 +300,70 @@ export default function OrganisationRequests() {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead className="bg-stone-50">
-                      <tr>
-                        <th
-                          className="px-6 py-3 text-left text-xs font-normal text-stone-500 uppercase tracking-wider cursor-pointer hover:bg-stone-100"
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
                           onClick={() => handleSort("name")}
                         >
                           <div className="flex items-center gap-1">
                             REQUESTER
                             {getSortIcon("name")}
                           </div>
-                        </th>
-                        <th
-                          className="px-6 py-3 text-left text-xs font-normal text-stone-500 uppercase tracking-wider cursor-pointer hover:bg-stone-100"
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
                           onClick={() => handleSort("organisation")}
                         >
                           <div className="flex items-center gap-1">
                             organisation
                             {getSortIcon("organisation")}
                           </div>
-                        </th>
-                        <th
-                          className="px-6 py-3 text-left text-xs font-normal text-stone-500 uppercase tracking-wider cursor-pointer hover:bg-stone-100"
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
                           onClick={() => handleSort("status")}
                         >
                           <div className="flex items-center gap-1">
                             STATUS
                             {getSortIcon("status")}
                           </div>
-                        </th>
-                        <th
-                          className="px-6 py-3 text-left text-xs font-normal text-stone-500 uppercase tracking-wider cursor-pointer hover:bg-stone-100"
+                        </TableHead>
+                        <TableHead
+                          className="cursor-pointer hover:bg-muted/50"
                           onClick={() => handleSort("requestedAt")}
                         >
                           <div className="flex items-center gap-1">
                             REQUESTED
                             {getSortIcon("requestedAt")}
                           </div>
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-normal text-stone-500 uppercase tracking-wider">
-                          ACTION
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="bg-white divide-y divide-stone-200">
+                        </TableHead>
+                        <TableHead>ACTION</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {sortedRequests.map((request: TransformedRequest) => (
-                        <tr key={request.id} className="hover:bg-stone-50">
-                          <td className="px-6 py-4 whitespace-nowrap">
+                        <TableRow key={request.id}>
+                          <TableCell>
                             <div>
-                              <div className="text-sm font-normal text-stone-900">
+                              <div className="text-sm font-normal text-foreground">
                                 {request.name}
                               </div>
-                              <div className="text-sm text-stone-500">
+                              <div className="text-sm text-muted-foreground">
                                 {request.email}
                               </div>
                             </div>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            <div className="text-sm text-stone-900">
+                          </TableCell>
+                          <TableCell>
+                            <div className="text-sm text-foreground">
                               {request.organisation}
                             </div>
-                            <div className="text-sm text-stone-500">
+                            <div className="text-sm text-muted-foreground">
                               {request.country}
                             </div>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
+                          </TableCell>
+                          <TableCell>
                             <Badge
                               variant={
                                 request.status === "pending"
@@ -349,11 +387,11 @@ export default function OrganisationRequests() {
                               {request.status === "rejected" && "Rejected"}
                               {request.status === "blocked" && "Blocked"}
                             </Badge>
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-stone-500">
+                          </TableCell>
+                          <TableCell className="text-sm text-muted-foreground">
                             {request.requestedAt}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm font-normal">
+                          </TableCell>
+                          <TableCell>
                             <div className="flex gap-2">
                               <Button
                                 variant="info"
@@ -364,11 +402,11 @@ export default function OrganisationRequests() {
                                 View Details
                               </Button>
                             </div>
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               )}
             </CardContent>
