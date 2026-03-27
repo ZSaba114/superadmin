@@ -4,12 +4,15 @@ export const login = async (
   email: string,
   password: string,
   rememberMe?: boolean,
+  recaptchaToken?: string | null,
 ) => {
   console.log(
     "🔑 FRONTEND: Login request - email:",
     email,
     "rememberMe:",
     rememberMe,
+    "recaptchaToken:",
+    recaptchaToken ? "present" : "missing",
   );
 
   try {
@@ -17,6 +20,7 @@ export const login = async (
       email,
       password,
       rememberMe,
+      recaptchaToken,
       frontendType: "super_admin", // Identify frontend type
     });
     console.log("✅ FRONTEND: Login successful - rememberMe was:", rememberMe);

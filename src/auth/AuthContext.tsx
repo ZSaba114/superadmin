@@ -30,6 +30,7 @@ interface AuthContextProps {
     email: string,
     password: string,
     rememberMe?: boolean,
+    recaptchaToken?: string,
   ) => Promise<{ user: User; success: boolean; message: string }>;
   logout: () => Promise<void>;
   hasRole: (roles: UserRole[]) => boolean;
@@ -63,8 +64,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   }, []);
 
   const login = useCallback(
-    async (email: string, password: string, rememberMe?: boolean) => {
-      const data = await loginRequest(email, password, rememberMe);
+    async (
+      email: string,
+      password: string,
+      rememberMe?: boolean,
+      recaptchaToken?: string,
+    ) => {
+      const data = await loginRequest(
+        email,
+        password,
+        rememberMe,
+        recaptchaToken,
+      );
       // Map _id to id for consistency
       const user = data.user ? { ...data.user, id: data.user._id } : null;
       setUser(user); // server sets httpOnly cookie, we just store the user object

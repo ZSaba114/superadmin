@@ -22,7 +22,9 @@ export default function SignIn() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
+  const [recaptchaToken, setRecaptchaToken] = useState<string | undefined>(
+    undefined,
+  );
   const recaptchaSiteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY || "";
 
   const navigate = useNavigate();
@@ -125,6 +127,7 @@ export default function SignIn() {
         formData.email,
         formData.password,
         formData.rememberMe,
+        recaptchaToken,
       );
       console.log(
         "✅ FRONTEND: Login completed successfully - rememberMe was:",
@@ -398,13 +401,13 @@ export default function SignIn() {
                 </div>
                 <ReCAPTCHA
                   sitekey={recaptchaSiteKey}
-                  onChange={(value) => setRecaptchaToken(value)}
+                  onChange={(value) => setRecaptchaToken(value || undefined)}
                 />
                 <Button
                   ref={submitButtonRef}
                   type="submit"
                   className="w-full btn-primary font-body"
-                  disabled={isLoading || !recaptchaToken}
+                  disabled={isLoading}
                   aria-describedby={error ? "form-error" : undefined}
                 >
                   {isLoading ? "Signing in..." : "Sign In"}
