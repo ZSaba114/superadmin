@@ -99,6 +99,12 @@ export default function SignIn() {
       firstInvalidField = firstInvalidField || passwordInputRef.current;
     }
 
+    // reCAPTCHA validation
+    if (!recaptchaToken) {
+      setError("Please complete the reCAPTCHA verification");
+      isValid = false;
+    }
+
     setErrors(newErrors);
 
     // Focus first invalid field for accessibility
