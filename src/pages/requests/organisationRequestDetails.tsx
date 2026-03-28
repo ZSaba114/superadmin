@@ -46,13 +46,13 @@ export default function AdminRequestDetails() {
   const navigate = useNavigate();
   const [request, setRequest] = useState<AdminRequest | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [showApproveModal, setShowApproveModal] = useState(false);
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [showBlockModal, setShowBlockModal] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
-  const { toast } = useToast();
+  const { success, error: toastError } = useToast();
 
   // Fetch request details
   const fetchRequestDetails = async () => {
@@ -60,24 +60,24 @@ export default function AdminRequestDetails() {
 
     try {
       setLoading(true);
-      setError(null);
+      setErrorState(null);
       const response = await getRequestById(requestId);
       setRequest(response.data);
     } catch (err: any) {
       console.error("Error fetching request details:", err);
 
       if (err.message?.includes("Authentication required")) {
-        setError("Your session has expired. Please log in again.");
+        setErrorState("Your session has expired. Please log in again.");
         setTimeout(() => {
           window.location.href = "/auth/sign-in";
         }, 2000);
       } else if (err.message?.includes("Access denied")) {
-        setError("Access denied. Super admin privileges required.");
+        setErrorState("Access denied. Super admin privileges required.");
         setTimeout(() => {
           window.location.href = "/403";
         }, 2000);
       } else {
-        setError(
+        setErrorState(
           err.response?.data?.message || "Failed to fetch request details",
         );
       }
@@ -95,8 +95,7 @@ export default function AdminRequestDetails() {
     if (!requestId) return;
 
     if (!rejectionReason.trim()) {
-      toast({
-        variant: "destructive",
+      toastError({
         title: "Reason Required",
         description: "Please provide a reason for rejection.",
       });
@@ -110,7 +109,7 @@ export default function AdminRequestDetails() {
       await updateRequestStatus(requestId, "refused", rejectionReason);
 
       // Show success toast
-      toast({
+      success({
         title: "Request Rejected",
         description:
           "The request has been rejected and the user will be notified.",
@@ -125,13 +124,12 @@ export default function AdminRequestDetails() {
       console.error("Error rejecting request:", err);
 
       // Show error toast
-      toast({
-        variant: "destructive",
+      toastError({
         title: "Rejection Failed",
         description: err.response?.data?.message || "Failed to reject request",
       });
 
-      setError(err.response?.data?.message || "Failed to reject request");
+      setErrorState(err.response?.data?.message || "Failed to reject request");
     } finally {
       setActionLoading(false);
     }
@@ -148,7 +146,7 @@ export default function AdminRequestDetails() {
       await updateRequestStatus(requestId, "blocked");
 
       // Show success toast
-      toast({
+      success({
         title: "Email Blocked",
         description: `The email ${request?.email} has been blocked and cannot make new requests.`,
       });
@@ -159,13 +157,12 @@ export default function AdminRequestDetails() {
       console.error("Error blocking user:", err);
 
       // Show error toast
-      toast({
-        variant: "destructive",
+      toastError({
         title: "Block Failed",
         description: err.response?.data?.message || "Failed to block email",
       });
 
-      setError(err.response?.data?.message || "Failed to block email");
+      setErrorState(err.response?.data?.message || "Failed to block email");
     } finally {
       setActionLoading(false);
     }
@@ -182,7 +179,7 @@ export default function AdminRequestDetails() {
       await approveRequest(requestId);
 
       // Show success toast
-      toast({
+      success({
         title: "Request Approved!",
         description: "User, organization, and property created successfully.",
       });
@@ -193,13 +190,12 @@ export default function AdminRequestDetails() {
       console.error("Error approving request:", err);
 
       // Show error toast
-      toast({
-        variant: "destructive",
+      toastError({
         title: "Approval Failed",
         description: err.response?.data?.message || "Failed to approve request",
       });
 
-      setError(err.response?.data?.message || "Failed to approve request");
+      setErrorState(err.response?.data?.message || "Failed to approve request");
     } finally {
       setActionLoading(false);
     }
@@ -365,7 +361,7 @@ export default function AdminRequestDetails() {
     );
   }
 
-  if (error || !request) {
+  if (errorState || !request) {
     return (
       <div className="h-full overflow-y-auto p-6 custom-scrollbar">
         <div className="space-y-6">
@@ -378,10 +374,10 @@ export default function AdminRequestDetails() {
             Back to Requests
           </Button>
 
-          {error && (
+          {errorState && (
             <Card className="border-red-200 bg-red-50">
               <CardContent className="p-4">
-                <div className="text-red-800">{error}</div>
+                <div className="text-red-800">{errorState}</div>
               </CardContent>
             </Card>
           )}
@@ -442,10 +438,10 @@ export default function AdminRequestDetails() {
         </div>
 
         {/* Error Display */}
-        {error && (
+        {errorState && (
           <Card className="border-red-200 bg-red-50">
             <CardContent className="p-4">
-              <div className="text-red-800">{error}</div>
+              <div className="text-red-800">{errorState}</div>
             </CardContent>
           </Card>
         )}
@@ -464,28 +460,74 @@ export default function AdminRequestDetails() {
                 <h3 className="text-lg font-semibold">
                   {request.firstName} {request.lastName}
                 </h3>
-                <div className="text-stone-500">{request.email}</div>
               </div>
             </div>
 
+            {/* Primary Contact Info Row */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-stone-400" />
-                <span>{request.phone}</span>
-              </div>
-              {request.secondEmail && (
-                <div className="flex items-center gap-2">
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-stone-700">
+                  Email:
+                </label>
+                <a
+                  href={`mailto:${request.email}`}
+                  className="flex items-center gap-2 text-stone-600 hover:text-primary hover:underline transition-colors"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <Mail className="w-4 h-4 text-stone-400" />
-                  <span>{request.secondEmail}</span>
-                </div>
-              )}
-              {request.secondPhone && (
-                <div className="flex items-center gap-2">
+                  <span>{request.email}</span>
+                </a>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-stone-700">
+                  Phone number:
+                </label>
+                <a
+                  href={`tel:${request.phone}`}
+                  className="flex items-center gap-2 text-stone-600 hover:text-primary hover:underline transition-colors"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <Phone className="w-4 h-4 text-stone-400" />
-                  <span>{request.secondPhone}</span>
-                </div>
-              )}
+                  <span>{request.phone}</span>
+                </a>
+              </div>
             </div>
+
+            {/* Secondary Contact Info Row */}
+            {(request.secondEmail || request.secondPhone) && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {request.secondEmail && (
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-stone-700">
+                      Secondary Email:
+                    </label>
+                    <a
+                      href={`mailto:${request.secondEmail}`}
+                      className="flex items-center gap-2 text-stone-600 hover:text-primary hover:underline transition-colors"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Mail className="w-4 h-4 text-stone-400" />
+                      <span>{request.secondEmail}</span>
+                    </a>
+                  </div>
+                )}
+                {request.secondPhone && (
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-stone-700">
+                      Secondary Phone:
+                    </label>
+                    <a
+                      href={`tel:${request.secondPhone}`}
+                      className="flex items-center gap-2 text-stone-600 hover:text-primary hover:underline transition-colors"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Phone className="w-4 h-4 text-stone-400" />
+                      <span>{request.secondPhone}</span>
+                    </a>
+                  </div>
+                )}
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -772,25 +814,6 @@ export default function AdminRequestDetails() {
                   This request has been approved and the user account has been
                   created. The user cannot make new requests with this email.
                 </p>
-                <div className="flex gap-3">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        disabled={actionLoading}
-                      >
-                        <MoreHorizontal className="w-4 h-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => setShowBlockModal(true)}>
-                        <Shield className="w-4 h-4 mr-2" />
-                        Block Email
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
               </div>
             </CardContent>
           </Card>

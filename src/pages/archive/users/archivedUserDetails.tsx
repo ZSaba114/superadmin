@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +15,8 @@ import {
   Calendar,
   RotateCcw,
   ArrowLeft,
+  Mail,
+  Phone,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Toaster } from "@/components/ui/toaster";
@@ -81,7 +83,9 @@ export default function ArchivedUserDetails() {
   const { userId: currentUserId } = useParams<{ userId: string }>();
   const { user: currentUser } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
+  const { success, error } = useToast();
+  const [searchParams] = useSearchParams();
+  const isEditMode = searchParams.get("edit") === "true";
 
   const [state, setState] = useState<UserDetailsState>({
     user: null,
@@ -158,6 +162,13 @@ export default function ArchivedUserDetails() {
       }));
     }
   }, [currentUserId]);
+
+  // Auto-open edit mode if URL parameter is present
+  useEffect(() => {
+    if (isEditMode && state.user && !state.isEditing) {
+      startEditing();
+    }
+  }, [isEditMode, state.user, state.isEditing]);
 
   const handleInputChange = (field: keyof BackendUser, value: any) => {
     setState((prev) => ({
@@ -255,7 +266,7 @@ export default function ArchivedUserDetails() {
           editedUser: {},
         }));
 
-        toast({
+        success({
           title: "User Updated",
           description: "User information has been successfully updated.",
         });
@@ -265,10 +276,9 @@ export default function ArchivedUserDetails() {
     } catch (err: any) {
       console.error("Error updating user:", err);
       setState((prev) => ({ ...prev, isLoading: false }));
-      toast({
+      error({
         title: "Update Failed",
         description: err.message || "Failed to update user information",
-        variant: "destructive",
       });
     }
   };
@@ -289,7 +299,7 @@ export default function ArchivedUserDetails() {
           isLoading: false,
         }));
 
-        toast({
+        success({
           title: "User Restored",
           description:
             "User has been restored and will appear in the active users list.",
@@ -305,10 +315,9 @@ export default function ArchivedUserDetails() {
     } catch (err: any) {
       console.error("Error restoring user:", err);
       setState((prev) => ({ ...prev, isLoading: false }));
-      toast({
+      error({
         title: "Restore Failed",
         description: err.message || "Failed to restore user",
-        variant: "destructive",
       });
     }
   };
@@ -512,15 +521,25 @@ export default function ArchivedUserDetails() {
                         .replace(/\b\w/g, (l) => l.toUpperCase()) ||
                         "No role specified"}
                     </p>
-                    <p className="text-white/60 text-sm mt-1 truncate">
+                    <a
+                      href={`mailto:${currentUserData?.email}`}
+                      className="text-white/60 text-sm mt-1 truncate hover:text-white/80 transition-colors flex items-center gap-1"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Mail className="w-3 h-3" />
                       {currentUserData?.email}
-                    </p>
+                    </a>
                     {currentUserData?.phoneNumber && (
-                      <p className="text-white/60 text-sm mt-1 flex items-center">
+                      <a
+                        href={`tel:${currentUserData.phoneNumber}`}
+                        className="text-white/60 text-sm mt-1 flex items-center hover:text-white/80 transition-colors gap-1"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Phone className="w-3 h-3" />
                         {formatPhoneNumberForDisplay(
                           currentUserData.phoneNumber,
                         )}
-                      </p>
+                      </a>
                     )}
                   </div>
                 </div>
@@ -787,20 +806,34 @@ export default function ArchivedUserDetails() {
                       <label className="block text-sm font-medium text-stone-900 mb-2">
                         Email
                       </label>
-                      <p className="text-stone-600">{currentUserData?.email}</p>
+                      <a
+                        href={`mailto:${currentUserData?.email}`}
+                        className="text-stone-600 hover:text-primary hover:underline transition-colors flex items-center gap-1"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Mail className="w-4 h-4" />
+                        {currentUserData?.email}
+                      </a>
                     </div>
 
                     <div>
                       <label className="block text-sm font-medium text-stone-900 mb-2">
                         Phone Number
                       </label>
-                      <p className="text-stone-600">
-                        {currentUserData?.phoneNumber
-                          ? formatPhoneNumberForDisplay(
-                              currentUserData.phoneNumber,
-                            )
-                          : "Not specified"}
-                      </p>
+                      {currentUserData?.phoneNumber ? (
+                        <a
+                          href={`tel:${currentUserData.phoneNumber}`}
+                          className="text-stone-600 hover:text-primary hover:underline transition-colors flex items-center gap-1"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <Phone className="w-4 h-4" />
+                          {formatPhoneNumberForDisplay(
+                            currentUserData.phoneNumber,
+                          )}
+                        </a>
+                      ) : (
+                        <span className="text-stone-600">Not specified</span>
+                      )}
                     </div>
 
                     <div>
@@ -846,18 +879,13 @@ export default function ArchivedUserDetails() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <label className="block text-sm font-medium text-stone-900 mb-2">
-                    Current Status
-                  </label>
-                  <div className="flex items-center space-x-2">
-                    {getStatusBadge(state.user?.status || "archived")}
-                  </div>
-                </div>
-              </div>
-
               <div className="text-sm text-stone-600">
+                <div>
+                  <label className="block font-medium mb-2">
+                    <strong> Current Status: </strong>
+                    {getStatusBadge(state.user?.status)}
+                  </label>
+                </div>
                 <p className="mb-2">
                   <strong>Verification Status:</strong>{" "}
                   {currentUserData?.isVerified
@@ -870,7 +898,7 @@ export default function ArchivedUserDetails() {
                     ? "Phone Verified"
                     : "Phone Not Verified"}
                 </p>
-                <p>
+                <p className="mb-2">
                   <strong>Member Since:</strong>{" "}
                   {formatDate(currentUserData?.createdAt)}
                 </p>

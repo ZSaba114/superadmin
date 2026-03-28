@@ -23,7 +23,7 @@ interface SettingsState {
 }
 
 export default function SettingsPage() {
-  const { toast } = useToast();
+  const { success, error: toastError } = useToast();
   const {} = useAuth();
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [isResettingPassword, setIsResettingPassword] = useState(false);
@@ -54,15 +54,14 @@ export default function SettingsPage() {
       // Simulate API call
       await new Promise((resolve) => setTimeout(resolve, 1000));
 
-      toast({
+      toastError({
         title: "Warning",
         description: "Feature not implemented yet.",
       });
-    } catch (error) {
-      toast({
+    } catch (err) {
+      toastError({
         title: "Error",
         description: "Failed to update settings. Please try again.",
-        variant: "destructive",
       });
     } finally {
       setIsSavingSettings(false);
@@ -89,26 +88,24 @@ export default function SettingsPage() {
       );
 
       if (response.data.success) {
-        toast({
+        success({
           title: "Password Reset Successful",
           description: "Your password has been updated successfully.",
         });
         setIsPasswordModalOpen(false);
       } else {
-        toast({
+        toastError({
           title: "Error",
           description:
             response.data.message ||
             "Failed to reset password. Please check your current password and try again.",
-          variant: "destructive",
         });
       }
-    } catch (error) {
-      console.error("Password reset error:", error);
-      toast({
+    } catch (err) {
+      console.error("Password reset error:", err);
+      toastError({
         title: "Error",
         description: "Failed to reset password. Please try again.",
-        variant: "destructive",
       });
     } finally {
       setIsResettingPassword(false);

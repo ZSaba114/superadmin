@@ -1,14 +1,19 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   User,
   Edit,
-  Settings,
   AlertCircle,
   RefreshCw,
   Archive,
@@ -17,6 +22,8 @@ import {
   Ban,
   Calendar,
   ArrowLeft,
+  Mail,
+  Phone,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Toaster } from "@/components/ui/toaster";
@@ -81,10 +88,13 @@ const getRoleDisplay = (role: string) => {
 };
 
 export default function UserDetails() {
-  const { userId: currentUserId } = useParams<{ userId: string }>();
-  const { user: currentUser } = useAuth();
+  const { userId } = useParams<{ userId: string }>(); // Used throughout the component
   const navigate = useNavigate();
-  const { toast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isEditMode = searchParams.get("edit") === "true";
+
+  const { user: currentUser } = useAuth();
+  const { success, error } = useToast();
 
   const [state, setState] = useState<UserDetailsState>({
     user: null,
@@ -95,8 +105,15 @@ export default function UserDetails() {
     errors: {},
   });
 
-  // Check if viewing own profile
-  const isOwnProfile = currentUser?.id === currentUserId;
+  const [showArchiveModal, setShowArchiveModal] = useState(false);
+  const [showSuspendModal, setShowSuspendModal] = useState(false);
+
+  // Redirect to profile page if viewing own user
+  useEffect(() => {
+    if (currentUser?.id === userId) {
+      navigate("/profile");
+    }
+  }, [currentUser, userId, navigate]);
 
   // Fetch user data
   useEffect(() => {
@@ -109,9 +126,7 @@ export default function UserDetails() {
         const response = await getAllUsers({ limit: 100 }); // Get more users to find our target
 
         if (response.success) {
-          const targetUser = response.data.users.find(
-            (u) => u._id === currentUserId,
-          );
+          const targetUser = response.data.users.find((u) => u._id === userId);
           if (targetUser) {
             setState((prev) => ({
               ...prev,
@@ -141,7 +156,7 @@ export default function UserDetails() {
       }
     };
 
-    if (currentUserId) {
+    if (userId) {
       fetchUserDetails();
     } else {
       setState((prev) => ({
@@ -150,7 +165,14 @@ export default function UserDetails() {
         error: "No user ID provided",
       }));
     }
-  }, [currentUserId]);
+  }, [userId]);
+
+  // Auto-open edit mode if URL parameter is present
+  useEffect(() => {
+    if (isEditMode && state.user && !state.isEditing) {
+      startEditing();
+    }
+  }, [isEditMode, state.user, state.isEditing]);
 
   const handleInputChange = (field: keyof BackendUser, value: any) => {
     setState((prev) => ({
@@ -248,7 +270,7 @@ export default function UserDetails() {
           editedUser: {},
         }));
 
-        toast({
+        success({
           title: "User Updated",
           description: "User information has been successfully updated.",
         });
@@ -258,19 +280,24 @@ export default function UserDetails() {
     } catch (err: any) {
       console.error("Error updating user:", err);
       setState((prev) => ({ ...prev, isLoading: false }));
-      toast({
+      error({
         title: "Update Failed",
         description: err.message || "Failed to update user information",
-        variant: "destructive",
       });
     }
   };
 
   const handleArchive = async () => {
     if (!state.user) return;
+    setShowArchiveModal(true);
+  };
+
+  const confirmArchive = async () => {
+    if (!state.user) return;
 
     try {
       setState((prev) => ({ ...prev, isLoading: true }));
+      setShowArchiveModal(false);
 
       // Call real API to archive user
       const response = await updateUserStatus(state.user._id, "archived");
@@ -282,7 +309,7 @@ export default function UserDetails() {
           isLoading: false,
         }));
 
-        toast({
+        success({
           title: "User Archived",
           description:
             "User has been archived and will no longer appear in user listings.",
@@ -293,22 +320,27 @@ export default function UserDetails() {
     } catch (err: any) {
       console.error("Error archiving user:", err);
       setState((prev) => ({ ...prev, isLoading: false }));
-      toast({
+      error({
         title: "Archive Failed",
         description: err.message || "Failed to archive user",
-        variant: "destructive",
       });
     }
   };
 
   const handleSuspend = async () => {
-    if (!state.user || !currentUserId) return;
+    if (!state.user || !userId) return;
+    setShowSuspendModal(true);
+  };
+
+  const confirmSuspend = async () => {
+    if (!state.user || !userId) return;
 
     try {
       setState((prev) => ({ ...prev, isLoading: true }));
+      setShowSuspendModal(false);
 
       // Call real API to suspend user
-      const response = await updateUserStatus(currentUserId, "suspended");
+      const response = await updateUserStatus(state.user._id, "suspended");
 
       if (response.success) {
         setState((prev) => ({
@@ -320,7 +352,7 @@ export default function UserDetails() {
           isLoading: false,
         }));
 
-        toast({
+        success({
           title: "User Suspended",
           description: "User has been suspended and cannot access the system.",
         });
@@ -330,22 +362,21 @@ export default function UserDetails() {
     } catch (err: any) {
       console.error("Error suspending user:", err);
       setState((prev) => ({ ...prev, isLoading: false }));
-      toast({
+      error({
         title: "Suspend Failed",
         description: err.message || "Failed to suspend user",
-        variant: "destructive",
       });
     }
   };
 
   const handleActivate = async () => {
-    if (!state.user || !currentUserId) return;
+    if (!state.user || !userId) return;
 
     try {
       setState((prev) => ({ ...prev, isLoading: true }));
 
       // Call the real API to update user status
-      const response = await updateUserStatus(currentUserId, "active");
+      const response = await updateUserStatus(userId, "active");
 
       if (response.success) {
         // Update local state with the new status
@@ -358,7 +389,7 @@ export default function UserDetails() {
           isLoading: false,
         }));
 
-        toast({
+        success({
           title: "User Activated",
           description: "User has been activated and can now access the system.",
         });
@@ -368,10 +399,9 @@ export default function UserDetails() {
     } catch (err: any) {
       console.error("Error activating user:", err);
       setState((prev) => ({ ...prev, isLoading: false }));
-      toast({
+      error({
         title: "Activation Failed",
         description: err.message || "Failed to activate user",
-        variant: "destructive",
       });
     }
   };
@@ -397,6 +427,10 @@ export default function UserDetails() {
   };
 
   const cancelEditing = () => {
+    // Clear the edit URL parameter
+    searchParams.delete("edit");
+    setSearchParams(searchParams);
+
     setState((prev) => ({
       ...prev,
       isEditing: false,
@@ -415,13 +449,11 @@ export default function UserDetails() {
     }
 
     // Refresh user data to ensure consistency with server
-    if (currentUserId) {
+    if (userId) {
       try {
         const response = await getAllUsers({ limit: 100 });
         if (response.success) {
-          const targetUser = response.data.users.find(
-            (u) => u._id === currentUserId,
-          );
+          const targetUser = response.data.users.find((u) => u._id === userId);
           if (targetUser) {
             setState((prev) => ({
               ...prev,
@@ -554,13 +586,11 @@ export default function UserDetails() {
                         {currentUserData?.lastName?.charAt(0)}
                       </AvatarFallback>
                     </Avatar>
-                    {!isOwnProfile && (
-                      <ProfilePictureUpload
-                        currentPhotoUrl={currentUserData?.profilePhotoUrl}
-                        onPhotoUpdate={handleProfilePhotoUpdate}
-                        targetUserId={currentUserId}
-                      />
-                    )}
+                    <ProfilePictureUpload
+                      currentPhotoUrl={currentUserData?.profilePhotoUrl}
+                      onPhotoUpdate={handleProfilePhotoUpdate}
+                      targetUserId={userId}
+                    />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-1">
@@ -577,136 +607,143 @@ export default function UserDetails() {
                         .replace(/\b\w/g, (l) => l.toUpperCase()) ||
                         "No role specified"}
                     </p>
-                    <p className="text-white/60 text-sm mt-1 truncate">
+                    <a
+                      href={`mailto:${currentUserData?.email}`}
+                      className="text-white/60 text-sm mt-1 truncate hover:text-white/80 transition-colors flex items-center gap-1"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Mail className="w-3 h-3" />
                       {currentUserData?.email}
-                    </p>
+                    </a>
                     {currentUserData?.phoneNumber && (
-                      <p className="text-white/60 text-sm mt-1 flex items-center">
+                      <a
+                        href={`tel:${currentUserData.phoneNumber}`}
+                        className="text-white/60 text-sm mt-1 flex items-center hover:text-white/80 transition-colors gap-1"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Phone className="w-3 h-3" />
                         {formatPhoneNumberForDisplay(
                           currentUserData.phoneNumber,
                         )}
-                      </p>
+                      </a>
                     )}
                   </div>
                 </div>
 
                 {/* Action Buttons */}
                 <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
-                  {isOwnProfile ? (
-                    <Button
-                      onClick={() => navigate("/profile")}
-                      variant="secondary"
-                      className="bg-white/10 text-white hover:bg-white/20 hover:text-white border-0 w-full sm:w-auto"
-                    >
-                      <Settings className="mr-2 w-4 h-4" />
-                      <span className="hidden sm:inline">Edit My Profile</span>
-                      <span className="sm:hidden">Edit Profile</span>
-                    </Button>
+                  {state.isEditing ? (
+                    <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
+                      <Button
+                        onClick={handleSave}
+                        disabled={state.isLoading}
+                        variant="secondary_info"
+                        size="sm"
+                      >
+                        {state.isLoading ? (
+                          <>
+                            <span className="ml-2">Saving...</span>
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle className="mr-2 w-4 h-4" />
+                            <span>Save Changes</span>
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        onClick={cancelEditing}
+                        variant="outline"
+                        size="sm"
+                        disabled={state.isLoading}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
                   ) : (
-                    <>
-                      {state.isEditing ? (
-                        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
-                          <Button
-                            onClick={handleSave}
-                            disabled={state.isLoading}
-                            variant="secondary_info"
-                            size="sm"
-                          >
-                            {state.isLoading ? (
-                              <>
-                                <span className="ml-2">Saving...</span>
-                              </>
-                            ) : (
-                              <>
-                                <CheckCircle className="mr-2 w-4 h-4" />
-                                <span>Save Changes</span>
-                              </>
-                            )}
-                          </Button>
-                          <Button
-                            onClick={cancelEditing}
-                            variant="outline"
-                            size="sm"
-                            disabled={state.isLoading}
-                          >
-                            Cancel
-                          </Button>
-                        </div>
-                      ) : (
-                        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
-                          <Button
-                            onClick={startEditing}
-                            variant="info"
-                            size="sm"
-                            disabled={state.isLoading}
-                            className="flex-1 sm:flex-none"
-                          >
-                            <Edit className="mr-2 w-4 h-4" />
-                            <span className="hidden sm:inline">Edit User</span>
-                            <span className="sm:hidden">Edit</span>
-                          </Button>
+                    <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
+                      <Button
+                        onClick={startEditing}
+                        variant="info"
+                        size="sm"
+                        disabled={state.isLoading}
+                        className="flex-1 sm:flex-none"
+                      >
+                        <Edit className="mr-2 w-4 h-4" />
+                        <span className="hidden sm:inline">Edit User</span>
+                        <span className="sm:hidden">Edit</span>
+                      </Button>
 
-                          {/* Status Management - Always use original user status */}
-                          {/* Show Suspend button for active users (including email_verified) */}
-                          {(state.user?.status === "active" ||
-                            state.user?.status === "email_verified") && (
-                            <Button
-                              onClick={handleSuspend}
-                              variant="warning"
-                              size="sm"
-                              disabled={state.isLoading}
-                              className="flex-1 sm:flex-none"
-                            >
-                              <Ban className="mr-2 w-4 h-4" />
-                              <span className="hidden sm:inline">Suspend</span>
-                              <span className="sm:hidden">Suspend</span>
-                            </Button>
-                          )}
-
-                          {/* Show Activate button for suspended and pending_approval users */}
-                          {(state.user?.status === "suspended" ||
-                            state.user?.status === "pending_approval") && (
-                            <Button
-                              onClick={handleActivate}
-                              variant="success"
-                              size="sm"
-                              disabled={state.isLoading}
-                              className="flex-1 sm:flex-none"
-                            >
-                              <CheckCircle className="mr-2 w-4 h-4" />
-                              <span className="hidden sm:inline">Activate</span>
-                              <span className="sm:hidden">Activate</span>
-                            </Button>
-                          )}
-
-                          <ExportButton
-                            exportDataConfig={{
-                              title: `User Details - ${currentUserData?.firstName} ${currentUserData?.lastName}`,
-                              columns: [
-                                { key: "firstName", label: "First Name" },
-                                { key: "lastName", label: "Last Name" },
-                                { key: "email", label: "Email" },
-                                { key: "phoneNumber", label: "Phone Number" },
-                                { key: "address", label: "Address" },
-                                { key: "role", label: "Role" },
-                                { key: "status", label: "Status" },
-                                { key: "dateOfBirth", label: "Date of Birth" },
-                                { key: "createdAt", label: "Created At" },
-                                { key: "lastLogin", label: "Last Login" },
-                              ],
-                              data: [currentUserData],
-                              metadata: {
-                                exportedBy: currentUser?.email,
-                              },
-                            }}
-                            disabled={state.isLoading}
-                            showPdfOnly={true}
-                            variant="secondary"
-                            className="bg-white/10 text-white hover:bg-white/20 hover:text-white border-0 flex-1 sm:flex-none"
-                          />
-                        </div>
+                      {/* Status Management - Always use original user status */}
+                      {/* Show Suspend button for active users (including email_verified) */}
+                      {(state.user?.status === "active" ||
+                        state.user?.status === "email_verified") && (
+                        <Button
+                          onClick={handleSuspend}
+                          variant="warning"
+                          size="sm"
+                          disabled={state.isLoading}
+                          className="flex-1 sm:flex-none"
+                        >
+                          <Ban className="mr-2 w-4 h-4" />
+                          <span className="hidden sm:inline">Suspend</span>
+                          <span className="sm:hidden">Suspend</span>
+                        </Button>
                       )}
-                    </>
+
+                      {/* Show Activate button for suspended and pending_approval users */}
+                      {(state.user?.status === "suspended" ||
+                        state.user?.status === "pending_approval") && (
+                        <Button
+                          onClick={handleActivate}
+                          variant="success"
+                          size="sm"
+                          disabled={state.isLoading}
+                          className="flex-1 sm:flex-none"
+                        >
+                          <CheckCircle className="mr-2 w-4 h-4" />
+                          <span className="hidden sm:inline">Activate</span>
+                          <span className="sm:hidden">Activate</span>
+                        </Button>
+                      )}
+                      {state.user?.status !== "archived" && (
+                        <Button
+                          onClick={handleArchive}
+                          variant="danger"
+                          className="w-full justify-start"
+                          size="sm"
+                          disabled={state.isLoading}
+                        >
+                          <Archive className="w-4 h-4 mr-2" />
+                          Archive User
+                        </Button>
+                      )}
+                      <ExportButton
+                        exportDataConfig={{
+                          title: `User Details - ${currentUserData?.firstName} ${currentUserData?.lastName}`,
+                          columns: [
+                            { key: "firstName", label: "First Name" },
+                            { key: "lastName", label: "Last Name" },
+                            { key: "email", label: "Email" },
+                            { key: "phoneNumber", label: "Phone Number" },
+                            { key: "address", label: "Address" },
+                            { key: "role", label: "Role" },
+                            { key: "status", label: "Status" },
+                            { key: "dateOfBirth", label: "Date of Birth" },
+                            { key: "createdAt", label: "Created At" },
+                            { key: "lastLogin", label: "Last Login" },
+                          ],
+                          data: [currentUserData],
+                          metadata: {
+                            exportedBy: currentUser?.email,
+                          },
+                        }}
+                        disabled={state.isLoading}
+                        showPdfOnly={true}
+                        variant="secondary"
+                        className="bg-white/10 text-white hover:bg-white/20 hover:text-white border-0 flex-1 sm:flex-none"
+                      />
+                    </div>
                   )}
                 </div>
               </div>
@@ -916,20 +953,34 @@ export default function UserDetails() {
                       <label className="block text-sm font-medium text-stone-900 mb-2">
                         Email
                       </label>
-                      <p className="text-stone-600">{currentUserData?.email}</p>
+                      <a
+                        href={`mailto:${currentUserData?.email}`}
+                        className="text-stone-600 hover:text-primary hover:underline transition-colors flex items-center gap-1"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Mail className="w-4 h-4" />
+                        {currentUserData?.email}
+                      </a>
                     </div>
 
                     <div>
                       <label className="block text-sm font-medium text-stone-900 mb-2">
                         Phone Number
                       </label>
-                      <p className="text-stone-600">
-                        {currentUserData?.phoneNumber
-                          ? formatPhoneNumberForDisplay(
-                              currentUserData.phoneNumber,
-                            )
-                          : "Not specified"}
-                      </p>
+                      {currentUserData?.phoneNumber ? (
+                        <a
+                          href={`tel:${currentUserData.phoneNumber}`}
+                          className="text-stone-600 hover:text-primary hover:underline transition-colors flex items-center gap-1"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <Phone className="w-4 h-4" />
+                          {formatPhoneNumberForDisplay(
+                            currentUserData.phoneNumber,
+                          )}
+                        </a>
+                      ) : (
+                        <span className="text-stone-600">Not specified</span>
+                      )}
                     </div>
 
                     <div>
@@ -977,20 +1028,13 @@ export default function UserDetails() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <label className="block text-sm font-medium text-stone-900 mb-2">
-                    Current Status
-                  </label>
-                  <div className="flex items-center space-x-2">
-                    {getStatusBadge(
-                      state.user?.status || "pending_verification",
-                    )}
-                  </div>
-                </div>
-              </div>
-
               <div className="text-sm text-stone-600">
+                <div>
+                  <label className="block font-medium mb-2">
+                    <strong> Current Status: </strong>
+                    {getStatusBadge(state.user?.status)}
+                  </label>
+                </div>
                 <p className="mb-2">
                   <strong>Verification Status:</strong>{" "}
                   {currentUserData?.isVerified
@@ -1012,42 +1056,11 @@ export default function UserDetails() {
                   {formatDate(currentUserData?.lastLogin)}
                 </p>
               </div>
-              {!isOwnProfile && state.user?.status !== "archived" && (
-                <div className="flex space-x-2">
-                  {/* Show Suspend button for active users (including email_verified) */}
-                  {(state.user?.status === "active" ||
-                    state.user?.status === "email_verified") && (
-                    <Button
-                      onClick={handleSuspend}
-                      variant="secondary_warning"
-                      size="sm"
-                      disabled={state.isLoading}
-                    >
-                      <Ban className="w-4 h-4 mr-1" />
-                      Suspend User
-                    </Button>
-                  )}
-
-                  {/* Show Activate button for suspended and pending_approval users */}
-                  {(state.user?.status === "suspended" ||
-                    state.user?.status === "pending_approval") && (
-                    <Button
-                      onClick={handleActivate}
-                      variant="secondary_success"
-                      size="sm"
-                      disabled={state.isLoading}
-                    >
-                      <CheckCircle className="w-4 h-4 mr-1" />
-                      Activate User
-                    </Button>
-                  )}
-                </div>
-              )}
             </CardContent>
           </Card>
 
-          {/* System Actions - Only for non-own profiles */}
-          {!isOwnProfile && currentUserData?.status !== "archived" && (
+          {/* System Actions */}
+          {currentUserData?.status !== "archived" && (
             <Card className="border-red-200">
               <CardHeader>
                 <CardTitle className="text-lg font-semibold text-red-900">
@@ -1075,6 +1088,103 @@ export default function UserDetails() {
           )}
         </div>
       </div>
+
+      {/* Archive Confirmation Modal */}
+      <Dialog open={showArchiveModal} onOpenChange={setShowArchiveModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Archive User</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Are you sure you want to archive this user? This action will:
+            </p>
+            <ul className="text-sm text-muted-foreground list-disc list-inside space-y-2 ml-4">
+              <li>
+                Archive user{" "}
+                <strong>
+                  {state.user?.firstName} {state.user?.lastName}
+                </strong>
+              </li>
+              <li>User will no longer appear in active user listings</li>
+              <li>User will not be able to access the system</li>
+              <li>This action can be reversed by restoring the user</li>
+            </ul>
+            <div className="flex justify-end gap-3 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => setShowArchiveModal(false)}
+                disabled={state.isLoading}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                onClick={confirmArchive}
+                disabled={state.isLoading}
+              >
+                {state.isLoading ? (
+                  <div className="w-4 h-4 mr-2 animate-spin rounded-full border-2 border-red-600 border-t-transparent border-r-red-600"></div>
+                ) : (
+                  <>
+                    <Archive className="w-4 h-4 mr-2" />
+                    Archive User
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Suspend Confirmation Modal */}
+      <Dialog open={showSuspendModal} onOpenChange={setShowSuspendModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Suspend User</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Are you sure you want to suspend this user? This action will:
+            </p>
+            <ul className="text-sm text-muted-foreground list-disc list-inside space-y-2 ml-4">
+              <li>
+                Suspend user{" "}
+                <strong>
+                  {state.user?.firstName} {state.user?.lastName}
+                </strong>
+              </li>
+              <li>User will not be able to access the system</li>
+              <li>User account will be temporarily disabled</li>
+              <li>This action can be reversed by activating the user</li>
+            </ul>
+            <div className="flex justify-end gap-3 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => setShowSuspendModal(false)}
+                disabled={state.isLoading}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="warning"
+                onClick={confirmSuspend}
+                disabled={state.isLoading}
+              >
+                {state.isLoading ? (
+                  <div className="w-4 h-4 mr-2 animate-spin rounded-full border-2 border-yellow-600 border-t-transparent border-r-yellow-600"></div>
+                ) : (
+                  <>
+                    <AlertCircle className="w-4 h-4 mr-2" />
+                    Suspend User
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <Toaster />
     </div>
   );

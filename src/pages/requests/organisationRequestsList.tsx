@@ -2,7 +2,17 @@ import { useState, useMemo, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArrowUpDown, ArrowUp, ArrowDown, Eye, FileX } from "lucide-react";
+import {
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Eye,
+  FileX,
+  CheckCircle,
+  XCircle,
+  Ban,
+  Mail,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SearchBar } from "@/components/ui/searchbar";
 import {
@@ -30,12 +40,22 @@ import {
 } from "@/components/ui/pagination";
 import {
   getAdminRequests,
+  updateRequestStatus,
   transformRequestForTable,
   type AdminRequest,
   type GetRequestsParams,
 } from "@/store/adminRequests";
+import { approveRequest } from "@/store/organizationRequests";
 import { useNavigate } from "react-router-dom";
 import { ExportButton } from "@/components/ui/export-button";
+import { useToast } from "@/hooks/use-toast";
+import { Toaster } from "@/components/ui/toaster";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 type SortField = "name" | "organisation" | "status" | "requestedAt";
 type SortDirection = "asc" | "desc";
@@ -56,6 +76,7 @@ interface TransformedRequest {
 
 export default function OrganisationRequests() {
   const navigate = useNavigate();
+  const { success, error: toastError } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<FilterStatus>("all");
   const [sortField, setSortField] = useState<SortField>("requestedAt");
@@ -67,6 +88,14 @@ export default function OrganisationRequests() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalRequests, setTotalRequests] = useState(0);
   const itemsPerPage = 5;
+
+  // Modal states
+  const [showApproveModal, setShowApproveModal] = useState(false);
+  const [showRejectModal, setShowRejectModal] = useState(false);
+  const [showBlockModal, setShowBlockModal] = useState(false);
+  const [selectedRequest, setSelectedRequest] =
+    useState<TransformedRequest | null>(null);
+  const [actionLoading, setActionLoading] = useState(false);
 
   // API call function
   const fetchRequests = async () => {
@@ -138,9 +167,120 @@ export default function OrganisationRequests() {
     fetchRequests();
   }, [currentPage, statusFilter, searchQuery, sortField, sortDirection]);
 
+  // Reset to page 1 when filters, search, or sorting changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [statusFilter, searchQuery, sortField, sortDirection]);
+
   // Handle view details
   const handleViewDetails = (requestId: string) => {
     navigate(`/organisation-requests/${requestId}`);
+  };
+
+  // Handle approve request
+  const handleApproveRequest = (request: TransformedRequest) => {
+    setSelectedRequest(request);
+    setShowApproveModal(true);
+  };
+
+  // Handle reject request
+  const handleRejectRequest = (request: TransformedRequest) => {
+    setSelectedRequest(request);
+    setShowRejectModal(true);
+  };
+
+  // Handle block request
+  const handleBlockRequest = (request: TransformedRequest) => {
+    setSelectedRequest(request);
+    setShowBlockModal(true);
+  };
+
+  // Confirm actions
+  const confirmApprove = async () => {
+    if (!selectedRequest) return;
+
+    try {
+      setActionLoading(true);
+      setShowApproveModal(false);
+
+      const response = await approveRequest(selectedRequest.id);
+
+      if (response.success) {
+        success({
+          title: "Request Approved",
+          description: `Request from ${selectedRequest.name} has been approved and organization created.`,
+        });
+        fetchRequests(); // Refresh list
+      } else {
+        throw new Error(response.message || "Failed to approve request");
+      }
+    } catch (err: any) {
+      toastError({
+        title: "Approval Failed",
+        description: err.message || "Failed to approve request",
+      });
+    } finally {
+      setActionLoading(false);
+      setSelectedRequest(null);
+    }
+  };
+
+  const confirmReject = async () => {
+    if (!selectedRequest) return;
+
+    try {
+      setActionLoading(true);
+      setShowRejectModal(false);
+
+      const response = await updateRequestStatus(selectedRequest.id, "refused");
+
+      if (response.success) {
+        success({
+          title: "Request Rejected",
+          description: `Request from ${selectedRequest.name} has been rejected.`,
+        });
+        fetchRequests(); // Refresh list
+      } else {
+        throw new Error(response.message || "Failed to reject request");
+      }
+    } catch (err: any) {
+      toastError({
+        title: "Rejection Failed",
+        description: err.message || "Failed to reject request",
+      });
+    } finally {
+      setActionLoading(false);
+      setSelectedRequest(null);
+    }
+  };
+
+  const confirmBlock = async () => {
+    if (!selectedRequest) return;
+
+    try {
+      setActionLoading(true);
+      setShowBlockModal(false);
+
+      const response = await updateRequestStatus(selectedRequest.id, "blocked");
+
+      if (response.success) {
+        success({
+          title: "Request Blocked",
+          description: `Request from ${selectedRequest.name} has been blocked.`,
+        });
+        fetchRequests(); // Refresh list
+      } else {
+        throw new Error(response.message || "Failed to block request");
+      }
+    } catch (err: any) {
+      toastError({
+        title: "Block Failed",
+        description: err.message || "Failed to block request",
+      });
+    } finally {
+      setActionLoading(false);
+      setSelectedRequest(null);
+    }
   };
 
   // Client-side sorting for display
@@ -350,9 +490,14 @@ export default function OrganisationRequests() {
                               <div className="text-sm font-normal text-foreground">
                                 {request.name}
                               </div>
-                              <div className="text-sm text-muted-foreground">
+                              <a
+                                href={`mailto:${request.email}`}
+                                className="text-sm text-muted-foreground hover:text-primary hover:underline transition-colors flex items-center gap-1"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <Mail className="w-3 h-3" />
                                 {request.email}
-                              </div>
+                              </a>
                             </div>
                           </TableCell>
                           <TableCell>
@@ -393,14 +538,55 @@ export default function OrganisationRequests() {
                           </TableCell>
                           <TableCell>
                             <div className="flex gap-2">
+                              {/* View Details */}
                               <Button
-                                variant="info"
+                                variant="secondary"
                                 size="sm"
                                 onClick={() => handleViewDetails(request.id)}
                               >
                                 <Eye className="w-4 h-4 mr-1" />
-                                View Details
+                                View
                               </Button>
+
+                              {/* Approve - only show for pending requests */}
+                              {request.status === "pending" && (
+                                <Button
+                                  variant="success"
+                                  size="sm"
+                                  onClick={() => handleApproveRequest(request)}
+                                  disabled={actionLoading}
+                                >
+                                  <CheckCircle className="w-4 h-4 mr-1" />
+                                  Approve
+                                </Button>
+                              )}
+
+                              {/* Reject - only show for pending requests */}
+                              {request.status === "pending" && (
+                                <Button
+                                  variant="warning"
+                                  size="sm"
+                                  onClick={() => handleRejectRequest(request)}
+                                  disabled={actionLoading}
+                                >
+                                  <XCircle className="w-4 h-4 mr-1" />
+                                  Reject
+                                </Button>
+                              )}
+
+                              {/* Block - only show for pending or approved requests */}
+                              {(request.status === "pending" ||
+                                request.status === "rejected") && (
+                                <Button
+                                  variant="danger"
+                                  size="sm"
+                                  onClick={() => handleBlockRequest(request)}
+                                  disabled={actionLoading}
+                                >
+                                  <Ban className="w-4 h-4 mr-1" />
+                                  Block
+                                </Button>
+                              )}
                             </div>
                           </TableCell>
                         </TableRow>
@@ -469,6 +655,142 @@ export default function OrganisationRequests() {
           </div>
         )}
       </div>
+
+      {/* Approve Confirmation Modal */}
+      <Dialog open={showApproveModal} onOpenChange={setShowApproveModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Approve Request</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Are you sure you want to approve this request? This action will:
+            </p>
+            <ul className="text-sm text-muted-foreground list-disc list-inside space-y-2 ml-4">
+              <li>
+                Approve request from <strong>{selectedRequest?.name}</strong>
+              </li>
+              <li>Create organization and property</li>
+              <li>Create user account and send invitation</li>
+              <li>This action cannot be undone</li>
+            </ul>
+            <div className="flex justify-end gap-3 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => setShowApproveModal(false)}
+                disabled={actionLoading}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="success"
+                onClick={confirmApprove}
+                disabled={actionLoading}
+              >
+                {actionLoading ? (
+                  <div className="w-4 h-4 mr-2 animate-spin rounded-full border-2 border-green-600 border-t-transparent border-r-green-600"></div>
+                ) : (
+                  <>
+                    <CheckCircle className="w-4 h-4 mr-2" />
+                    Approve Request
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Reject Confirmation Modal */}
+      <Dialog open={showRejectModal} onOpenChange={setShowRejectModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reject Request</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Are you sure you want to reject this request? This action will:
+            </p>
+            <ul className="text-sm text-muted-foreground list-disc list-inside space-y-2 ml-4">
+              <li>
+                Reject request from <strong>{selectedRequest?.name}</strong>
+              </li>
+              <li>Request will be marked as rejected</li>
+              <li>No organization or user will be created</li>
+              <li>This action cannot be undone</li>
+            </ul>
+            <div className="flex justify-end gap-3 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => setShowRejectModal(false)}
+                disabled={actionLoading}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="warning"
+                onClick={confirmReject}
+                disabled={actionLoading}
+              >
+                {actionLoading ? (
+                  <div className="w-4 h-4 mr-2 animate-spin rounded-full border-2 border-yellow-600 border-t-transparent border-r-yellow-600"></div>
+                ) : (
+                  <>
+                    <XCircle className="w-4 h-4 mr-2" />
+                    Reject Request
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Block Confirmation Modal */}
+      <Dialog open={showBlockModal} onOpenChange={setShowBlockModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Block Request</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Are you sure you want to block this request? This action will:
+            </p>
+            <ul className="text-sm text-muted-foreground list-disc list-inside space-y-2 ml-4">
+              <li>
+                Block request from <strong>{selectedRequest?.name}</strong>
+              </li>
+              <li>Request will be marked as blocked</li>
+              <li>No further actions can be taken on this request</li>
+              <li>This action cannot be undone</li>
+            </ul>
+            <div className="flex justify-end gap-3 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => setShowBlockModal(false)}
+                disabled={actionLoading}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                onClick={confirmBlock}
+                disabled={actionLoading}
+              >
+                {actionLoading ? (
+                  <div className="w-4 h-4 mr-2 animate-spin rounded-full border-2 border-red-600 border-t-transparent border-r-red-600"></div>
+                ) : (
+                  <>
+                    <Ban className="w-4 h-4 mr-2" />
+                    Block Request
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Toaster />
     </div>
   );
 }

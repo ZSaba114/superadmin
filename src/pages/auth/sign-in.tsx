@@ -9,6 +9,15 @@ import { useAuth } from "@/auth/AuthContext";
 import { Eye, EyeOff } from "lucide-react";
 import ReCAPTCHA from "react-google-recaptcha";
 
+// TypeScript declaration for grecaptcha
+declare global {
+  interface Window {
+    grecaptcha: {
+      reset: () => void;
+    };
+  }
+}
+
 export default function SignIn() {
   const [formData, setFormData] = useState({
     email: "",
@@ -26,6 +35,7 @@ export default function SignIn() {
     undefined,
   );
   const recaptchaSiteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY || "";
+  const recaptchaRef = useRef<ReCAPTCHA>(null);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -99,8 +109,8 @@ export default function SignIn() {
       firstInvalidField = firstInvalidField || passwordInputRef.current;
     }
 
-    // reCAPTCHA validation
-    if (!recaptchaToken) {
+    // reCAPTCHA validation - only check if other fields are valid
+    if (isValid && !recaptchaToken) {
       setError("Please complete the reCAPTCHA verification");
       isValid = false;
     }
@@ -169,6 +179,17 @@ export default function SignIn() {
 
       const errorMessage =
         err.response?.data?.message || "Login failed. Please try again.";
+
+      // Handle reCAPTCHA timeout or duplicate token
+      if (err.response?.data?.error?.includes("timeout-or-duplicate")) {
+        setError("reCAPTCHA expired. Please verify again.");
+        setRecaptchaToken(undefined); // Reset token
+        // Reset reCAPTCHA widget using ref
+        if (recaptchaRef.current) {
+          recaptchaRef.current.reset();
+        }
+        return;
+      }
 
       // Check if the error is due to being a non-super admin (403 status)
       if (
@@ -406,8 +427,18 @@ export default function SignIn() {
                   </Button>
                 </div>
                 <ReCAPTCHA
+                  ref={recaptchaRef}
                   sitekey={recaptchaSiteKey}
-                  onChange={(value) => setRecaptchaToken(value || undefined)}
+                  onChange={(value) => {
+                    setRecaptchaToken(value || undefined);
+                    // Clear reCAPTCHA error when token is received
+                    if (
+                      value &&
+                      error === "Please complete the reCAPTCHA verification"
+                    ) {
+                      setError("");
+                    }
+                  }}
                 />
                 <Button
                   ref={submitButtonRef}

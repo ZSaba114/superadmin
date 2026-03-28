@@ -36,7 +36,7 @@ interface AddUserState {
 
 export default function AddUser() {
   const navigate = useNavigate();
-  const { toast } = useToast();
+  const { success, error } = useToast();
 
   const [state, setState] = useState<AddUserState>({
     isLoading: false,
@@ -180,7 +180,7 @@ export default function AddUser() {
           errors: {},
         }));
 
-        toast({
+        success({
           title: "User Created Successfully",
           description: `${userData.firstName} ${userData.lastName} has been created and is pending approval.`,
         });
@@ -195,10 +195,9 @@ export default function AddUser() {
     } catch (err: any) {
       console.error("Error creating user:", err);
       setState((prev) => ({ ...prev, isLoading: false }));
-      toast({
+      error({
         title: "Creation Failed",
         description: err.message || "Failed to create user",
-        variant: "destructive",
       });
     }
   };

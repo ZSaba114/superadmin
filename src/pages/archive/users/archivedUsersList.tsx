@@ -3,7 +3,17 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { ArrowUpDown, ArrowUp, ArrowDown, Eye, UserX } from "lucide-react";
+import {
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Eye,
+  UserX,
+  Edit,
+  CheckCircle,
+  Mail,
+  Phone,
+} from "lucide-react";
 import { SearchBar } from "@/components/ui/searchbar";
 import {
   Table,
@@ -30,11 +40,20 @@ import {
 } from "@/components/ui/pagination";
 import {
   getAllUsers,
+  updateUserStatus,
   transformUserForTable,
   type User,
   type GetUsersParams,
 } from "@/store/userRequests";
 import { useNavigate } from "react-router-dom";
+import { useToast } from "@/hooks/use-toast";
+import { Toaster } from "@/components/ui/toaster";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 type SortField =
   | "name"
@@ -71,6 +90,7 @@ interface TransformedUser {
 
 export default function ArchivedUsers() {
   const navigate = useNavigate();
+  const { success, error: toastError } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<FilterRole>("all");
   const [sortField, setSortField] = useState<SortField>("createdAt");
@@ -82,6 +102,13 @@ export default function ArchivedUsers() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalUsers, setTotalUsers] = useState(0);
   const itemsPerPage = 5;
+
+  // Modal states
+  const [showRestoreModal, setShowRestoreModal] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<TransformedUser | null>(
+    null,
+  );
+  const [actionLoading, setActionLoading] = useState(false);
 
   // API call function
   const fetchUsers = async () => {
@@ -145,9 +172,55 @@ export default function ArchivedUsers() {
     fetchUsers();
   }, [currentPage, roleFilter, searchQuery, sortField, sortDirection]);
 
+  // Reset to page 1 when filters, search, or sorting changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [roleFilter, searchQuery, sortField, sortDirection]);
+
   // Handle view details
   const handleViewDetails = (userId: string) => {
     navigate(`/archive/users/${userId}`);
+  };
+
+  // Handle edit user
+  const handleEditUser = (userId: string) => {
+    navigate(`/archive/users/${userId}?edit=true`);
+  };
+
+  // Handle restore user
+  const handleRestoreUser = (user: TransformedUser) => {
+    setSelectedUser(user);
+    setShowRestoreModal(true);
+  };
+
+  // Confirm actions
+  const confirmRestore = async () => {
+    if (!selectedUser) return;
+
+    try {
+      setActionLoading(true);
+      setShowRestoreModal(false);
+
+      const response = await updateUserStatus(selectedUser.id, "active");
+
+      if (response.success) {
+        success({
+          title: "User Restored",
+          description: `${selectedUser.name} has been restored successfully.`,
+        });
+        fetchUsers(); // Refresh list
+      } else {
+        throw new Error(response.message || "Failed to restore user");
+      }
+    } catch (err: any) {
+      toastError({
+        title: "Restore Failed",
+        description: err.message || "Failed to restore user",
+      });
+    } finally {
+      setActionLoading(false);
+      setSelectedUser(null);
+    }
   };
 
   // Client-side sorting for display
@@ -369,13 +442,23 @@ export default function ArchivedUsers() {
                                 <div className="text-sm font-normal text-foreground">
                                   {user.name}
                                 </div>
-                                <div className="text-sm text-muted-foreground">
+                                <a
+                                  href={`mailto:${user.email}`}
+                                  className="text-sm text-muted-foreground hover:text-primary hover:underline transition-colors flex items-center gap-1"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <Mail className="w-3 h-3" />
                                   {user.email}
-                                </div>
+                                </a>
                                 {user.phoneNumber && (
-                                  <div className="text-xs text-muted-foreground">
+                                  <a
+                                    href={`tel:${user.phoneNumber}`}
+                                    className="text-xs text-muted-foreground hover:text-primary hover:underline transition-colors flex items-center gap-1"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <Phone className="w-3 h-3" />
                                     {user.phoneNumber}
-                                  </div>
+                                  </a>
                                 )}
                               </div>
                             </div>
@@ -402,13 +485,35 @@ export default function ArchivedUsers() {
                           </TableCell>
                           <TableCell>
                             <div className="flex gap-2">
+                              {/* View Details */}
                               <Button
                                 variant="info"
                                 size="sm"
                                 onClick={() => handleViewDetails(user.id)}
                               >
                                 <Eye className="w-4 h-4 mr-1" />
-                                View Details
+                                View
+                              </Button>
+
+                              {/* Edit */}
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => handleEditUser(user.id)}
+                              >
+                                <Edit className="w-4 h-4 mr-1" />
+                                Edit
+                              </Button>
+
+                              {/* Restore */}
+                              <Button
+                                variant="success"
+                                size="sm"
+                                onClick={() => handleRestoreUser(user)}
+                                disabled={actionLoading}
+                              >
+                                <CheckCircle className="w-4 h-4 mr-1" />
+                                Restore
                               </Button>
                             </div>
                           </TableCell>
@@ -478,6 +583,53 @@ export default function ArchivedUsers() {
           </div>
         )}
       </div>
+
+      {/* Restore Confirmation Modal */}
+      <Dialog open={showRestoreModal} onOpenChange={setShowRestoreModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Restore User</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Are you sure you want to restore this user? This action will:
+            </p>
+            <ul className="text-sm text-muted-foreground list-disc list-inside space-y-2 ml-4">
+              <li>
+                Restore user <strong>{selectedUser?.name}</strong>
+              </li>
+              <li>User will be moved to active status</li>
+              <li>User will be able to access the system again</li>
+              <li>This action can be reversed by archiving the user</li>
+            </ul>
+            <div className="flex justify-end gap-3 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => setShowRestoreModal(false)}
+                disabled={actionLoading}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="success"
+                onClick={confirmRestore}
+                disabled={actionLoading}
+              >
+                {actionLoading ? (
+                  <div className="w-4 h-4 mr-2 animate-spin rounded-full border-2 border-green-600 border-t-transparent border-r-green-600"></div>
+                ) : (
+                  <>
+                    <CheckCircle className="w-4 h-4 mr-2" />
+                    Restore User
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Toaster />
     </div>
   );
 }

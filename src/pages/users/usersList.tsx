@@ -10,6 +10,13 @@ import {
   Eye,
   UserX,
   Plus,
+  Edit,
+  Ban,
+  CheckCircle,
+  Archive,
+  AlertCircle,
+  Mail,
+  Phone,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SearchBar } from "@/components/ui/searchbar";
@@ -36,15 +43,24 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
+import { useAuth } from "@/auth/AuthContext";
+import { ExportButton } from "@/components/ui/export-button";
+import { useToast } from "@/hooks/use-toast";
+import { Toaster } from "@/components/ui/toaster";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   getAllUsers,
+  updateUserStatus,
   transformUserForTable,
   type User,
   type GetUsersParams,
 } from "@/store/userRequests";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/auth/AuthContext";
-import { ExportButton } from "@/components/ui/export-button";
 
 type SortField =
   | "name"
@@ -54,7 +70,16 @@ type SortField =
   | "lastLogin"
   | "createdAt";
 type SortDirection = "asc" | "desc";
-type FilterStatus = "all" | "pending" | "active" | "rejected" | "suspended";
+type FilterStatus =
+  | "all"
+  | "pending_verification"
+  | "pending_invitation"
+  | "pending"
+  | "email_verified"
+  | "active"
+  | "deactivated"
+  | "rejected"
+  | "suspended";
 type FilterRole =
   | "all"
   | "super_admin"
@@ -68,7 +93,15 @@ interface TransformedUser {
   name: string;
   email: string;
   role: string;
-  status: "pending" | "active" | "rejected" | "suspended";
+  status:
+    | "pending_verification"
+    | "pending_invitation"
+    | "pending"
+    | "email_verified"
+    | "active"
+    | "deactivated"
+    | "rejected"
+    | "suspended";
   lastLogin: string;
   createdAt: string;
   avatar: string;
@@ -83,6 +116,7 @@ interface TransformedUser {
 export default function Users() {
   const navigate = useNavigate();
   const { user: currentUser } = useAuth();
+  const { success, error: toastError } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<FilterStatus>("all");
   const [roleFilter, setRoleFilter] = useState<FilterRole>("all");
@@ -95,6 +129,15 @@ export default function Users() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalUsers, setTotalUsers] = useState(0);
   const itemsPerPage = 5;
+
+  // Modal states
+  const [showArchiveModal, setShowArchiveModal] = useState(false);
+  const [showSuspendModal, setShowSuspendModal] = useState(false);
+  const [showActivateModal, setShowActivateModal] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<TransformedUser | null>(
+    null,
+  );
+  const [actionLoading, setActionLoading] = useState(false);
 
   // API call function
   const fetchUsers = async () => {
@@ -109,15 +152,23 @@ export default function Users() {
         status:
           statusFilter === "all"
             ? undefined
-            : statusFilter === "pending"
-              ? "pending_approval"
-              : statusFilter === "active"
-                ? "active"
-                : statusFilter === "rejected"
-                  ? "rejected"
-                  : statusFilter === "suspended"
-                    ? "suspended"
-                    : undefined,
+            : statusFilter === "pending_verification"
+              ? "pending_verification"
+              : statusFilter === "pending_invitation"
+                ? "pending_invitation"
+                : statusFilter === "pending"
+                  ? "pending_approval"
+                  : statusFilter === "email_verified"
+                    ? "email_verified"
+                    : statusFilter === "active"
+                      ? "active"
+                      : statusFilter === "deactivated"
+                        ? "deactivated"
+                        : statusFilter === "rejected"
+                          ? "rejected"
+                          : statusFilter === "suspended"
+                            ? "suspended"
+                            : undefined,
         role: roleFilter === "all" ? undefined : roleFilter,
         sortBy:
           sortField === "name"
@@ -174,6 +225,11 @@ export default function Users() {
     sortDirection,
   ]);
 
+  // Reset to page 1 when filters, search, or sorting changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [statusFilter, roleFilter, searchQuery, sortField, sortDirection]);
+
   // Handle view details
   const handleViewDetails = (userId: string) => {
     // If viewing own account, redirect to profile page
@@ -184,11 +240,127 @@ export default function Users() {
     }
   };
 
+  // Handle edit user
+  const handleEditUser = (userId: string) => {
+    navigate(`/users/${userId}?edit=true`);
+  };
+
+  // Handle archive user
+  const handleArchiveUser = (user: TransformedUser) => {
+    setSelectedUser(user);
+    setShowArchiveModal(true);
+  };
+
+  // Handle suspend user
+  const handleSuspendUser = (user: TransformedUser) => {
+    setSelectedUser(user);
+    setShowSuspendModal(true);
+  };
+
+  // Handle activate user
+  const handleActivateUser = (user: TransformedUser) => {
+    setSelectedUser(user);
+    setShowActivateModal(true);
+  };
+
+  // Confirm actions
+  const confirmArchive = async () => {
+    if (!selectedUser) return;
+
+    try {
+      setActionLoading(true);
+      setShowArchiveModal(false);
+
+      const response = await updateUserStatus(selectedUser.id, "archived");
+
+      if (response.success) {
+        success({
+          title: "User Archived",
+          description: `${selectedUser.name} has been archived successfully.`,
+        });
+        fetchUsers(); // Refresh the list
+      } else {
+        throw new Error(response.message || "Failed to archive user");
+      }
+    } catch (err: any) {
+      toastError({
+        title: "Archive Failed",
+        description: err.message || "Failed to archive user",
+      });
+    } finally {
+      setActionLoading(false);
+      setSelectedUser(null);
+    }
+  };
+
+  const confirmSuspend = async () => {
+    if (!selectedUser) return;
+
+    try {
+      setActionLoading(true);
+      setShowSuspendModal(false);
+
+      const response = await updateUserStatus(selectedUser.id, "suspended");
+
+      if (response.success) {
+        success({
+          title: "User Suspended",
+          description: `${selectedUser.name} has been suspended successfully.`,
+        });
+        fetchUsers(); // Refresh the list
+      } else {
+        throw new Error(response.message || "Failed to suspend user");
+      }
+    } catch (err: any) {
+      toastError({
+        title: "Suspend Failed",
+        description: err.message || "Failed to suspend user",
+      });
+    } finally {
+      setActionLoading(false);
+      setSelectedUser(null);
+    }
+  };
+
+  const confirmActivate = async () => {
+    if (!selectedUser) return;
+
+    try {
+      setActionLoading(true);
+      setShowActivateModal(false);
+
+      const response = await updateUserStatus(selectedUser.id, "active");
+
+      if (response.success) {
+        success({
+          title: "User Activated",
+          description: `${selectedUser.name} has been activated successfully.`,
+        });
+        fetchUsers(); // Refresh the list
+      } else {
+        throw new Error(response.message || "Failed to activate user");
+      }
+    } catch (err: any) {
+      toastError({
+        title: "Activate Failed",
+        description: err.message || "Failed to activate user",
+      });
+    } finally {
+      setActionLoading(false);
+      setSelectedUser(null);
+    }
+  };
+
   // Client-side sorting for display
   const sortedUsers = useMemo(() => {
     const sorted = [...users];
 
-    sorted.sort((a, b) => {
+    // Filter out archived users
+    const filteredUsers = sorted.filter(
+      (user) => (user.originalUser.status as string) !== "archived",
+    );
+
+    filteredUsers.sort((a, b) => {
       let aValue: string | number = a[sortField];
       let bValue: string | number = b[sortField];
 
@@ -202,7 +374,7 @@ export default function Users() {
       return 0;
     });
 
-    return sorted;
+    return filteredUsers;
   }, [users, sortField, sortDirection]);
 
   const handleSort = (field: SortField) => {
@@ -274,8 +446,16 @@ export default function Users() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All</SelectItem>
-                <SelectItem value="pending">Pending</SelectItem>
+                <SelectItem value="pending_verification">
+                  Pending Verification
+                </SelectItem>
+                <SelectItem value="pending_invitation">
+                  Pending Invitation
+                </SelectItem>
+                <SelectItem value="pending">Pending Approval</SelectItem>
+                <SelectItem value="email_verified">Email Verified</SelectItem>
                 <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="deactivated">Deactivated</SelectItem>
                 <SelectItem value="rejected">Rejected</SelectItem>
                 <SelectItem value="suspended">Suspended</SelectItem>
               </SelectContent>
@@ -467,13 +647,23 @@ export default function Users() {
                                 <div className="text-sm font-normal text-foreground">
                                   {user.name}
                                 </div>
-                                <div className="text-sm text-muted-foreground">
+                                <a
+                                  href={`mailto:${user.email}`}
+                                  className="text-sm text-muted-foreground hover:text-primary hover:underline transition-colors flex items-center gap-1"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <Mail className="w-3 h-3" />
                                   {user.email}
-                                </div>
+                                </a>
                                 {user.phoneNumber && (
-                                  <div className="text-xs text-muted-foreground">
+                                  <a
+                                    href={`tel:${user.phoneNumber}`}
+                                    className="text-xs text-muted-foreground hover:text-primary hover:underline transition-colors flex items-center gap-1"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <Phone className="w-3 h-3" />+
                                     {user.phoneNumber}
-                                  </div>
+                                  </a>
                                 )}
                               </div>
                             </div>
@@ -487,7 +677,7 @@ export default function Users() {
                               {user.isPhoneVerified && " | ✓ Phone"}
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="text-center">
                             <Badge
                               variant={
                                 user.status === "active"
@@ -495,19 +685,34 @@ export default function Users() {
                                   : "secondary"
                               }
                               className={cn(
-                                user.status === "pending"
-                                  ? "bg-yellow-100 text-yellow-800 hover:bg-yellow-100"
-                                  : user.status === "active"
-                                    ? "bg-green-100 text-green-800 hover:bg-green-100"
-                                    : user.status === "rejected"
-                                      ? "bg-red-100 text-red-800 hover:bg-red-100"
-                                      : user.status === "suspended"
-                                        ? "bg-gray-100 text-gray-800 hover:bg-gray-100"
-                                        : "bg-yellow-100 text-yellow-800 hover:bg-yellow-100",
+                                user.status === "pending_verification"
+                                  ? "bg-orange-100 text-orange-800 hover:bg-orange-100"
+                                  : user.status === "pending_invitation"
+                                    ? "bg-purple-100 text-purple-800 hover:bg-purple-100"
+                                    : user.status === "pending"
+                                      ? "bg-yellow-100 text-yellow-800 hover:bg-yellow-100"
+                                      : user.status === "email_verified"
+                                        ? "bg-blue-100 text-blue-800 hover:bg-blue-100"
+                                        : user.status === "active"
+                                          ? "bg-green-100 text-green-800 hover:bg-green-100"
+                                          : user.status === "deactivated"
+                                            ? "bg-gray-100 text-gray-800 hover:bg-gray-100"
+                                            : user.status === "rejected"
+                                              ? "bg-red-100 text-red-800 hover:bg-red-100"
+                                              : user.status === "suspended"
+                                                ? "bg-gray-100 text-gray-800 hover:bg-gray-100"
+                                                : "bg-yellow-100 text-yellow-800 hover:bg-yellow-100",
                               )}
                             >
-                              {user.status === "pending" && "Pending"}
+                              {user.status === "pending_verification" &&
+                                "Pending Verification"}
+                              {user.status === "pending_invitation" &&
+                                "Pending Invitation"}
+                              {user.status === "pending" && "Pending Approval"}
+                              {user.status === "email_verified" &&
+                                "Email Verified"}
                               {user.status === "active" && "Active"}
+                              {user.status === "deactivated" && "Deactivated"}
                               {user.status === "rejected" && "Rejected"}
                               {user.status === "suspended" && "Suspended"}
                             </Badge>
@@ -520,13 +725,62 @@ export default function Users() {
                           </TableCell>
                           <TableCell>
                             <div className="flex gap-2">
+                              {/* View Details */}
                               <Button
-                                variant="info"
+                                variant="secondary"
                                 size="sm"
                                 onClick={() => handleViewDetails(user.id)}
                               >
                                 <Eye className="w-4 h-4 mr-1" />
-                                View Details
+                                View
+                              </Button>
+
+                              {/* Edit */}
+                              <Button
+                                variant="info"
+                                size="sm"
+                                onClick={() => handleEditUser(user.id)}
+                              >
+                                <Edit className="w-4 h-4 mr-1" />
+                                Edit
+                              </Button>
+
+                              {/* Suspend/Activate */}
+                              {(user.status === "active" ||
+                                user.status === "email_verified") && (
+                                <Button
+                                  variant="warning"
+                                  size="sm"
+                                  onClick={() => handleSuspendUser(user)}
+                                  disabled={actionLoading}
+                                >
+                                  <Ban className="w-4 h-4 mr-1" />
+                                  Suspend
+                                </Button>
+                              )}
+
+                              {(user.status === "suspended" ||
+                                user.status === "pending") && (
+                                <Button
+                                  variant="success"
+                                  size="sm"
+                                  onClick={() => handleActivateUser(user)}
+                                  disabled={actionLoading}
+                                >
+                                  <CheckCircle className="w-4 h-4 mr-1" />
+                                  Activate
+                                </Button>
+                              )}
+
+                              {/* Archive */}
+                              <Button
+                                variant="danger"
+                                size="sm"
+                                onClick={() => handleArchiveUser(user)}
+                                disabled={actionLoading}
+                              >
+                                <Archive className="w-4 h-4 mr-1" />
+                                Archive
                               </Button>
                             </div>
                           </TableCell>
@@ -596,6 +850,142 @@ export default function Users() {
           </div>
         )}
       </div>
+
+      {/* Archive Confirmation Modal */}
+      <Dialog open={showArchiveModal} onOpenChange={setShowArchiveModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Archive User</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Are you sure you want to archive this user? This action will:
+            </p>
+            <ul className="text-sm text-muted-foreground list-disc list-inside space-y-2 ml-4">
+              <li>
+                Archive user <strong>{selectedUser?.name}</strong>
+              </li>
+              <li>User will no longer appear in active user listings</li>
+              <li>User will not be able to access the system</li>
+              <li>This action can be reversed by restoring the user</li>
+            </ul>
+            <div className="flex justify-end gap-3 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => setShowArchiveModal(false)}
+                disabled={actionLoading}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                onClick={confirmArchive}
+                disabled={actionLoading}
+              >
+                {actionLoading ? (
+                  <div className="w-4 h-4 mr-2 animate-spin rounded-full border-2 border-red-600 border-t-transparent border-r-red-600"></div>
+                ) : (
+                  <>
+                    <Archive className="w-4 h-4 mr-2" />
+                    Archive User
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Suspend Confirmation Modal */}
+      <Dialog open={showSuspendModal} onOpenChange={setShowSuspendModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Suspend User</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Are you sure you want to suspend this user? This action will:
+            </p>
+            <ul className="text-sm text-muted-foreground list-disc list-inside space-y-2 ml-4">
+              <li>
+                Suspend user <strong>{selectedUser?.name}</strong>
+              </li>
+              <li>User will not be able to access the system</li>
+              <li>User account will be temporarily disabled</li>
+              <li>This action can be reversed by activating the user</li>
+            </ul>
+            <div className="flex justify-end gap-3 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => setShowSuspendModal(false)}
+                disabled={actionLoading}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="warning"
+                onClick={confirmSuspend}
+                disabled={actionLoading}
+              >
+                {actionLoading ? (
+                  <div className="w-4 h-4 mr-2 animate-spin rounded-full border-2 border-yellow-600 border-t-transparent border-r-yellow-600"></div>
+                ) : (
+                  <>
+                    <AlertCircle className="w-4 h-4 mr-2" />
+                    Suspend User
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Activate Confirmation Modal */}
+      <Dialog open={showActivateModal} onOpenChange={setShowActivateModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Activate User</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Are you sure you want to activate this user? This action will:
+            </p>
+            <ul className="text-sm text-muted-foreground list-disc list-inside space-y-2 ml-4">
+              <li>
+                Activate user <strong>{selectedUser?.name}</strong>
+              </li>
+              <li>User will be able to access the system</li>
+              <li>User account will be enabled</li>
+              <li>This action can be reversed by suspending the user</li>
+            </ul>
+            <div className="flex justify-end gap-3 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => setShowActivateModal(false)}
+                disabled={actionLoading}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="success"
+                onClick={confirmActivate}
+                disabled={actionLoading}
+              >
+                {actionLoading ? (
+                  <div className="w-4 h-4 mr-2 animate-spin rounded-full border-2 border-green-600 border-t-transparent border-r-green-600"></div>
+                ) : (
+                  <>
+                    <CheckCircle className="w-4 h-4 mr-2" />
+                    Activate User
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Toaster />
     </div>
   );
 }

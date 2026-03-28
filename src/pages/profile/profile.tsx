@@ -89,7 +89,7 @@ export default function Profile() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isPhoneVerificationModalOpen, setIsPhoneVerificationModalOpen] =
     useState(false);
-  const { toast } = useToast();
+  const { success, error: toastError } = useToast();
 
   // API call to fetch profile data
   const fetchProfileData = async () => {
@@ -190,11 +190,11 @@ export default function Profile() {
         // Update local state with the new data
         setProfile((prev) => (prev ? { ...prev, ...updatedData } : null));
 
-        toast({
+        success({
           title: "Profile Updated",
           description: isPhoneChanged
             ? "Phone number updated. Please verify your new number."
-            : "Your profile has been successfully updated.",
+            : "Profile information updated successfully.",
         });
 
         // If phone number changed, show verification prompt
@@ -211,13 +211,11 @@ export default function Profile() {
       }
     } catch (err: any) {
       console.error("Profile update error:", err);
-      toast({
+      toastError({
         title: "Update Failed",
         description:
           err.response?.data?.message ||
-          err.message ||
           "Failed to update profile. Please try again.",
-        variant: "destructive",
       });
       throw err;
     }

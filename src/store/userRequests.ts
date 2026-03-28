@@ -325,19 +325,35 @@ export const transformUserForTable = (user: User) => {
 // Helper function to map backend status to frontend status
 const mapBackendStatusToFrontend = (
   backendStatus: string,
-): "pending" | "active" | "rejected" | "suspended" => {
+):
+  | "pending_verification"
+  | "pending_invitation"
+  | "pending"
+  | "email_verified"
+  | "active"
+  | "deactivated"
+  | "rejected"
+  | "suspended"
+  | "archived" => {
   switch (backendStatus) {
     case "pending_verification":
+      return "pending_verification";
     case "pending_invitation":
+      return "pending_invitation";
     case "pending_approval":
       return "pending";
     case "email_verified":
+      return "email_verified";
     case "active":
       return "active";
+    case "deactivated":
+      return "deactivated";
     case "rejected":
       return "rejected";
     case "suspended":
       return "suspended";
+    case "archived":
+      return "archived";
     default:
       return "pending";
   }
