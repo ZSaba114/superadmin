@@ -186,7 +186,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
     try {
       await logout();
 
-      window.location.href = "/auth/sign-in";
+      window.location.href = `${import.meta.env.VITE_BASE_PATH || ""}/auth/sign-in`;
     } catch (error) {
       console.error("Logout failed:", error);
     }

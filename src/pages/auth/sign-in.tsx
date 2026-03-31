@@ -55,7 +55,7 @@ export default function SignIn() {
         );
         // Logout the user immediately
         setTimeout(() => {
-          window.location.href = "/auth/sign-in";
+          window.location.href = `${import.meta.env.VITE_BASE_PATH || ""}/auth/sign-in`;
         }, 3000);
         return;
       }
@@ -164,7 +164,7 @@ export default function SignIn() {
         );
         // Logout the user immediately by clearing any stored data
         setTimeout(() => {
-          window.location.href = "/auth/sign-in";
+          window.location.href = `${import.meta.env.VITE_BASE_PATH || ""}/auth/sign-in`;
         }, 2000);
         return;
       }

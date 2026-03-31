@@ -46,7 +46,7 @@ apiClient.interceptors.response.use(
         return apiClient(originalRequest);
       } catch (err) {
         processQueue(err);
-        window.location.href = "/login";
+        window.location.href = `${import.meta.env.VITE_BASE_PATH || ""}/auth/sign-in`;
         return Promise.reject(err);
       } finally {
         isRefreshing = false;

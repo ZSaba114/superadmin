@@ -62,6 +62,8 @@ import RequireAuth from "@/auth/RequireAuth";
 
 import { AuthProvider } from "@/auth/AuthContext";
 
+import { NotificationProvider } from "@/contexts/NotificationContext";
+
 import RoleGuard from "@/auth/RoleGuard";
 
 import { LoadingProvider } from "@/contexts/LoadingContext";
@@ -394,12 +396,13 @@ function Router() {
 
 function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.VITE_BASE_PATH || "/"}>
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <Toaster />
-
-          <Router />
+          <NotificationProvider>
+            <Router />
+          </NotificationProvider>
         </TooltipProvider>
       </QueryClientProvider>
     </BrowserRouter>

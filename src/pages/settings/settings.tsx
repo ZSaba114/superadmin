@@ -1,22 +1,58 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { Toaster } from "@/components/ui/toaster";
-import { Settings, Bell, Lock, CheckCircle } from "lucide-react";
+import {
+  Settings,
+  Bell,
+  Lock,
+  CheckCircle,
+  Mail,
+  Smartphone,
+  Globe,
+} from "lucide-react";
 import { useAuth } from "@/auth/AuthContext";
+import { notificationsApi } from "@/store/notificationRequests";
 import apiClient from "@/store/apiClient";
 import ResetPasswordModal from "@/components/auth/ResetPasswordModal";
 
+interface NotificationPreferences {
+  organization_request: {
+    enabled: boolean;
+    channels: string[];
+  };
+  user_management: {
+    enabled: boolean;
+    channels: string[];
+  };
+  subscription: {
+    enabled: boolean;
+    channels: string[];
+  };
+  booking: {
+    enabled: boolean;
+    channels: string[];
+  };
+  security: {
+    enabled: boolean;
+    channels: string[];
+  };
+  general: {
+    enabled: boolean;
+    channels: string[];
+  };
+}
+
 interface SettingsState {
-  emailOnFollow: boolean;
-  emailOnReply: boolean;
-  emailOnMention: boolean;
-  newLaunches: boolean;
-  monthlyUpdates: boolean;
-  newsletter: boolean;
+  organizationRequests: boolean;
+  userManagement: boolean;
+  subscriptionUpdates: boolean;
+  bookingNotifications: boolean;
+  securityAlerts: boolean;
+  generalUpdates: boolean;
   emailNotifications: boolean;
   pushNotifications: boolean;
   smsNotifications: boolean;
@@ -27,48 +63,134 @@ export default function SettingsPage() {
   const {} = useAuth();
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [isResettingPassword, setIsResettingPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
 
   const [settings, setSettings] = useState<SettingsState>({
-    emailOnFollow: true,
-    emailOnReply: false,
-    emailOnMention: true,
-    newLaunches: false,
-    monthlyUpdates: true,
-    newsletter: false,
+    organizationRequests: true,
+    userManagement: false,
+    subscriptionUpdates: true,
+    bookingNotifications: false,
+    securityAlerts: true,
+    generalUpdates: false,
     emailNotifications: true,
     pushNotifications: true,
     smsNotifications: false,
   });
 
   const [isSavingSettings, setIsSavingSettings] = useState(false);
+  const [isLoadingSettings, setIsLoadingSettings] = useState(false);
+
+  // Load notification preferences on component mount
+  useEffect(() => {
+    const loadNotificationPreferences = async () => {
+      try {
+        setIsLoadingSettings(true);
+        const preferences = await notificationsApi.getPreferences();
+
+        console.log("🔍 Loaded preferences:", preferences);
+
+        // Convert backend preferences to frontend settings with fallbacks
+        const frontendSettings: SettingsState = {
+          organizationRequests:
+            preferences.data?.preferences?.organization_request?.enabled ??
+            true,
+          userManagement:
+            preferences.data?.preferences?.user_management?.enabled ?? false,
+          subscriptionUpdates:
+            preferences.data?.preferences?.subscription?.enabled ?? true,
+          bookingNotifications:
+            preferences.data?.preferences?.booking?.enabled ?? false,
+          securityAlerts:
+            preferences.data?.preferences?.security?.enabled ?? true,
+          generalUpdates:
+            preferences.data?.preferences?.general?.enabled ?? false,
+          emailNotifications:
+            preferences.data?.preferences?.organization_request?.channels?.includes(
+              "email",
+            ) ?? true,
+          pushNotifications:
+            preferences.data?.preferences?.organization_request?.channels?.includes(
+              "in_app",
+            ) ?? true,
+          smsNotifications:
+            preferences.data?.preferences?.organization_request?.channels?.includes(
+              "sms",
+            ) ?? false,
+        };
+
+        console.log("🔍 Converted to frontend settings:", frontendSettings);
+        setSettings(frontendSettings);
+      } catch (error) {
+        console.error("Failed to load notification preferences:", error);
+        toastError({
+          title: "Error",
+          description: "Failed to load notification preferences",
+        });
+      } finally {
+        setIsLoadingSettings(false);
+      }
+    };
+
+    loadNotificationPreferences();
+  }, []);
 
   const handleSettingChange = (key: keyof SettingsState) => {
     setSettings((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const handleSaveSettings = async () => {
-    setIsSavingSettings(true);
-    setIsLoading(true);
-    try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+  // Convert frontend settings to backend preferences format
+  const convertToBackendPreferences = (): NotificationPreferences => {
+    const channels: string[] = [];
+    if (settings.emailNotifications) channels.push("email");
+    if (settings.pushNotifications) channels.push("in_app");
+    if (settings.smsNotifications) channels.push("sms");
 
-      toastError({
-        title: "Warning",
-        description: "Feature not implemented yet.",
+    return {
+      organization_request: {
+        enabled: settings.organizationRequests,
+        channels: settings.organizationRequests ? channels : [],
+      },
+      user_management: {
+        enabled: settings.userManagement,
+        channels: settings.userManagement ? channels : [],
+      },
+      subscription: {
+        enabled: settings.subscriptionUpdates,
+        channels: settings.subscriptionUpdates ? channels : [],
+      },
+      booking: {
+        enabled: settings.bookingNotifications,
+        channels: settings.bookingNotifications ? channels : [],
+      },
+      security: {
+        enabled: settings.securityAlerts,
+        channels: settings.securityAlerts ? channels : [],
+      },
+      general: {
+        enabled: settings.generalUpdates,
+        channels: settings.generalUpdates ? channels : [],
+      },
+    };
+  };
+
+  const handleSaveSettings = async () => {
+    try {
+      setIsSavingSettings(true);
+      const backendPreferences = convertToBackendPreferences();
+      await notificationsApi.updatePreferences(backendPreferences);
+      success({
+        title: "Success",
+        description: "Notification settings saved successfully!",
       });
-    } catch (err) {
+    } catch (error) {
+      console.error("Failed to save notification preferences:", error);
       toastError({
         title: "Error",
-        description: "Failed to update settings. Please try again.",
+        description: "Failed to save notification settings",
       });
     } finally {
       setIsSavingSettings(false);
-      setIsLoading(false);
     }
   };
-
   const handleResetPassword = async ({
     currentPassword,
     newPassword,
@@ -101,11 +223,12 @@ export default function SettingsPage() {
             "Failed to reset password. Please check your current password and try again.",
         });
       }
-    } catch (err) {
-      console.error("Password reset error:", err);
+    } catch (err: any) {
       toastError({
         title: "Error",
-        description: "Failed to reset password. Please try again.",
+        description:
+          err.response?.data?.message ||
+          "Failed to reset password. Please check your current password and try again.",
       });
     } finally {
       setIsResettingPassword(false);
@@ -129,7 +252,7 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {isLoading ? (
+          {isLoadingSettings ? (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Notification Settings Card Skeleton */}
               <Card className="border-stone-200">
@@ -216,91 +339,107 @@ export default function SettingsPage() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                  {/* Account Notifications */}
+                  {/* Organization Requests */}
                   <div>
                     <h4 className="text-sm font-normal text-stone-900 mb-3">
-                      ACCOUNT
+                      ORGANIZATION REQUESTS
                     </h4>
                     <div className="space-y-4">
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-stone-700">
-                          Email me when someone follows me
+                          New organization requests
                         </span>
                         <Switch
-                          checked={settings.emailOnFollow}
+                          checked={settings.organizationRequests}
                           onCheckedChange={() =>
-                            handleSettingChange("emailOnFollow")
-                          }
-                        />
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-stone-700">
-                          Email me when someone answers on my post
-                        </span>
-                        <Switch
-                          checked={settings.emailOnReply}
-                          onCheckedChange={() =>
-                            handleSettingChange("emailOnReply")
-                          }
-                        />
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-stone-700">
-                          Email me when someone mentions me
-                        </span>
-                        <Switch
-                          checked={settings.emailOnMention}
-                          onCheckedChange={() =>
-                            handleSettingChange("emailOnMention")
+                            handleSettingChange("organizationRequests")
                           }
                         />
                       </div>
                     </div>
                   </div>
 
-                  {/* Application Notifications */}
+                  {/* User Management */}
                   <div>
                     <h4 className="text-sm font-normal text-stone-900 mb-3">
-                      APPLICATION
+                      USER MANAGEMENT
                     </h4>
                     <div className="space-y-4">
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-stone-700">
-                          New launches and projects
+                          User registration notifications
                         </span>
                         <Switch
-                          checked={settings.newLaunches}
+                          checked={settings.userManagement}
                           onCheckedChange={() =>
-                            handleSettingChange("newLaunches")
-                          }
-                        />
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-stone-700">
-                          Monthly product updates
-                        </span>
-                        <Switch
-                          checked={settings.monthlyUpdates}
-                          onCheckedChange={() =>
-                            handleSettingChange("monthlyUpdates")
-                          }
-                        />
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-stone-700">
-                          Subscribe to newsletter
-                        </span>
-                        <Switch
-                          checked={settings.newsletter}
-                          onCheckedChange={() =>
-                            handleSettingChange("newsletter")
+                            handleSettingChange("userManagement")
                           }
                         />
                       </div>
                     </div>
                   </div>
 
-                  {/* General Notifications */}
+                  {/* Subscription Updates */}
+                  <div>
+                    <h4 className="text-sm font-normal text-stone-900 mb-3">
+                      SUBSCRIPTIONS
+                    </h4>
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-stone-700">
+                          Subscription status changes
+                        </span>
+                        <Switch
+                          checked={settings.subscriptionUpdates}
+                          onCheckedChange={() =>
+                            handleSettingChange("subscriptionUpdates")
+                          }
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Booking Notifications */}
+                  <div>
+                    <h4 className="text-sm font-normal text-stone-900 mb-3">
+                      BOOKINGS
+                    </h4>
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-stone-700">
+                          Booking confirmations and updates
+                        </span>
+                        <Switch
+                          checked={settings.bookingNotifications}
+                          onCheckedChange={() =>
+                            handleSettingChange("bookingNotifications")
+                          }
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Security Alerts */}
+                  <div>
+                    <h4 className="text-sm font-normal text-stone-900 mb-3">
+                      SECURITY
+                    </h4>
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-stone-700">
+                          Security alerts and login attempts
+                        </span>
+                        <Switch
+                          checked={settings.securityAlerts}
+                          onCheckedChange={() =>
+                            handleSettingChange("securityAlerts")
+                          }
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* General Updates */}
                   <div>
                     <h4 className="text-sm font-normal text-stone-900 mb-3">
                       GENERAL
@@ -308,6 +447,27 @@ export default function SettingsPage() {
                     <div className="space-y-4">
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-stone-700">
+                          System updates and announcements
+                        </span>
+                        <Switch
+                          checked={settings.generalUpdates}
+                          onCheckedChange={() =>
+                            handleSettingChange("generalUpdates")
+                          }
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Delivery Channels */}
+                  <div>
+                    <h4 className="text-sm font-normal text-stone-900 mb-3">
+                      DELIVERY CHANNELS
+                    </h4>
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-stone-700 flex items-center gap-2">
+                          <Mail className="w-4 h-4" />
                           Email notifications
                         </span>
                         <Switch
@@ -318,8 +478,9 @@ export default function SettingsPage() {
                         />
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-stone-700">
-                          Push notifications
+                        <span className="text-sm text-stone-700 flex items-center gap-2">
+                          <Globe className="w-4 h-4" />
+                          In-app notifications
                         </span>
                         <Switch
                           checked={settings.pushNotifications}
@@ -329,7 +490,8 @@ export default function SettingsPage() {
                         />
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-stone-700">
+                        <span className="text-sm text-stone-700 flex items-center gap-2">
+                          <Smartphone className="w-4 h-4" />
                           SMS notifications
                         </span>
                         <Switch

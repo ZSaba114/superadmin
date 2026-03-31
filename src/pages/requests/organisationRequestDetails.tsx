@@ -69,12 +69,12 @@ export default function AdminRequestDetails() {
       if (err.message?.includes("Authentication required")) {
         setErrorState("Your session has expired. Please log in again.");
         setTimeout(() => {
-          window.location.href = "/auth/sign-in";
+          window.location.href = `${import.meta.env.VITE_BASE_PATH || ""}/auth/sign-in`;
         }, 2000);
       } else if (err.message?.includes("Access denied")) {
         setErrorState("Access denied. Super admin privileges required.");
         setTimeout(() => {
-          window.location.href = "/403";
+          window.location.href = `${import.meta.env.VITE_BASE_PATH || ""}/403`;
         }, 2000);
       } else {
         setErrorState(
