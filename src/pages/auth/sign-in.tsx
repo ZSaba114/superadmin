@@ -224,29 +224,29 @@ export default function SignIn() {
   };
 
   return (
-    <div className="flex h-screen">
+    <div className="flex min-h-screen bg-background grain-texture">
       {/* Left Pane - Logo and Branding */}
-      <div className="hidden lg:flex items-center justify-center flex-1 bg-white">
-        <div className="max-w-md text-center">
+      <div className="hidden lg:flex items-center justify-center flex-1 relative z-10 bg-card/80">
+        <div className="max-w-md text-center px-8">
           <img
             src={LOGO_URL}
             alt="GuestClic Logo"
             className="mx-auto mb-8 object-contain"
             style={{ height: "400px", width: "auto", maxWidth: "100%" }}
           />
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">
+          <h2 className="text-2xl font-bold font-display text-foreground mb-4">
             GuestClic Super Admin Panel
           </h2>
-          <p className="text-gray-600">
+          <p className="text-muted-foreground font-body">
             Complete administrative control and system management
           </p>
         </div>
       </div>
 
       {/* Right Pane - Sign In Form */}
-      <div className="w-full bg-background lg:w-1/2 flex items-center justify-center p-8">
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-8 relative z-10">
         <div className="max-w-md w-full">
-          <Card className="shadow-guestclic-lg border-border">
+          <Card className="shadow-guestclic-lg border-border bg-card/95">
             <CardHeader className="text-center space-y-2">
               <div className="lg:hidden">
                 <img
@@ -310,7 +310,7 @@ export default function SignIn() {
                     className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 ${
                       errors.email
                         ? "border-red-500 focus:ring-red-500 focus:border-red-500"
-                        : "border-gray-300"
+                        : "border-border"
                     }`}
                     placeholder="your@email.com"
                     aria-required="true"
